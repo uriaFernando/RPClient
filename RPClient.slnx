@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RPClient.Core/RPClient.Core.csproj" />
+    <Project Path="src/RPClient.Discord/RPClient.Discord.csproj" />
+    <Project Path="src/RPClient.Windows/RPClient.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RPClient.Tests/RPClient.Tests.csproj" />
+  </Folder>
+</Solution>
