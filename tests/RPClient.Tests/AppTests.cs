@@ -121,6 +121,8 @@ public sealed class AppTests : IAsyncLifetime
         model.Editor!.Details = "Borrador";
         model.Flush();
         _service.Stop();
+        // Sin esperar, el servicio puede no llegar a desconectarse y, con razón, no reenviar lo mismo.
+        WaitFor(() => _service.Status.State == PresenceState.Stopped);
 
         var reopened = Create();
         reopened.ResumeLast();
