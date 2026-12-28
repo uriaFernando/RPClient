@@ -282,8 +282,9 @@ public sealed class LiveTests
         var catalog = new FakeCatalog(_ => Tracks(("Grupo", "Himno", "Disco", 180, "himno")));
         var source = new SongCatalog(new FakeSource { Song = video }, new(catalog)) { Videos = VideoFilter.Songs };
         Assert.Null(source.Read(LiveNeeds.Song).Song);
+        // Con el equipo cargado, la búsqueda puede tardar en empezar.
+        Assert.True(SpinWait.SpinUntil(() => catalog.Queries.Count > 0, 10_000));
         Assert.Equal(expected, SpinWait.SpinUntil(() => source.Read(LiveNeeds.Song).Song == video, expected ? 10_000 : 300));
-        Assert.NotEmpty(catalog.Queries);
     }
 
     [Theory]
