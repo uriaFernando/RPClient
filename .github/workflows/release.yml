@@ -53,12 +53,11 @@ jobs:
         run: |
           previous=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           {
-            echo "Download one of them and open it; there is nothing to install. For 64-bit Windows, tested on Windows 11."
+            echo "Download **RPClient.exe** and open it. It uses the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0); if you don't have it, Windows offers to download it. For 64-bit Windows, tested on Windows 11."
             echo
-            echo "- **RPClient.exe**: works on any PC."
-            echo "- **RPClient-lite.exe**: under 1 MB. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)."
+            echo "If you can't or don't want to install .NET, download **RPClient-standalone.exe** instead: it's the same app with .NET included, so it's much bigger."
             echo
             echo "## Changes"
             git log --no-merges --format='- %s (%h)' ${previous:+"$previous.."}HEAD
           } > notes.md
-          gh release create "v$VERSION" RPClient.exe RPClient-lite.exe --target "$GITHUB_SHA" --title "RPClient $VERSION" --notes-file notes.md
+          gh release create "v$VERSION" RPClient.exe RPClient-standalone.exe --target "$GITHUB_SHA" --title "RPClient $VERSION" --notes-file notes.md

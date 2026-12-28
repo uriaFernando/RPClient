@@ -8,8 +8,8 @@ You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dot
 |---|---|
 | Open the app | `dotnet run --project src/RPClient.App` |
 | Run the tests | `dotnet test` |
-| Build `RPClient.exe` | `dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -o publish` |
-| Build `RPClient-lite.exe` | The same command with `--self-contained false`; then rename the file |
+| Build `RPClient.exe` | `dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained false -o publish` |
+| Build `RPClient-standalone.exe` | The same command with `--self-contained`, without `false`; then rename the file |
 
 The tests use a simulated Discord, so they don't change your presence. The app does: it uses your Discord and the data in `%APPDATA%\RPClient`. To use another folder, set the `RPCLIENT_DATA` environment variable. If a copy is already open, `dotnet run` only brings it to the front; exit it from the tray first.
 

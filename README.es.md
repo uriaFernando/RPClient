@@ -68,20 +68,20 @@ La tarjeta es el editor: ves tu actividad de forma parecida a como saldrá en Di
 
 ## Ligero
 
-| | RPClient-lite.exe | RPClient.exe |
+| | RPClient.exe | RPClient-standalone.exe |
 |---|---|---|
 | **Descarga** | Menos de 1 MB | Unos 59 MB, porque incluye .NET |
 | **Necesita** | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) | Nada |
 | **Memoria en la bandeja** | Unos 9 MB | Unos 9 MB |
 | **Memoria con la ventana abierta** | Unos 40 MB | Unos 105 MB |
 
-Es la memoria que muestra el Administrador de tareas en Windows 11, con un perfil activo.
+Son la misma aplicación y comparten tus perfiles y ajustes. La memoria es la que muestra el Administrador de tareas en Windows 11, con un perfil activo.
 
 ## Empezar
 
 Necesitas Windows de 64 bits y la aplicación de escritorio de Discord abierta. RPClient se desarrolla y prueba en Windows 11; en Windows 10 no está probado.
 
-1. Descarga **RPClient.exe** de la [última release](https://github.com/uriaFernando/RPClient/releases/latest) y guárdalo donde quieras tenerlo. No necesita instalación. Si ya tienes .NET 10, puedes usar **RPClient-lite.exe**.
+1. Descarga **RPClient.exe** de la [última release](https://github.com/uriaFernando/RPClient/releases/latest) y guárdalo donde quieras tenerlo. Si Windows avisa, en inglés, de que falta .NET Desktop Runtime, elige **Download it now**, instálalo y vuelve a abrir RPClient. Si no puedes instalarlo, usa **RPClient-standalone.exe**, que ya lo incluye.
 2. Crea una aplicación en el [Developer Portal de Discord](https://discord.com/developers/applications). Su nombre será el que se muestre por defecto.
 3. Abre RPClient y pega el **Application ID** de tu aplicación.
 4. Rellena la tarjeta y pulsa **Activar**.
