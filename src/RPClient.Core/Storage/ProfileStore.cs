@@ -28,7 +28,7 @@ public sealed class ProfileStore(string directory)
                 var profile = ReadProfile(path);
                 // Guardar escribe siempre en <id>.json, así que otro nombre indica una copia hecha a mano.
                 if (!Path.GetFullPath(path).Equals(Path.GetFullPath(PathFor(profile.Id)), StringComparison.OrdinalIgnoreCase))
-                    problems.Add(new(path, "El nombre del archivo no coincide con su perfil. Usa Importar para añadirlo."));
+                    problems.Add(new(path, Texts.FileNameMismatch));
                 else
                     profiles.Add(profile.Id, profile);
             }
@@ -63,13 +63,13 @@ public sealed class ProfileStore(string directory)
     {
         var file = JsonFile.Read<ProfileFile>(path);
         if (file.SchemaVersion is < 1 or > CurrentSchema)
-            throw new InvalidDataException($"Versión de perfil no compatible: {file.SchemaVersion}.");
+            throw new InvalidDataException(string.Format(Texts.ProfileVersion, file.SchemaVersion));
         // RespectNullableAnnotations no comprueba los elementos de las listas.
         if (file.Profile.Buttons.Any(b => b is null))
-            throw new JsonException("El perfil contiene un botón vacío.");
+            throw new JsonException(Texts.ProfileEmptyButton);
         var rotation = file.Profile.Rotation;
         if (rotation.Details.Concat(rotation.State).Concat(rotation.Images).Any(t => t is null))
-            throw new JsonException("El perfil contiene una alternativa vacía.");
+            throw new JsonException(Texts.ProfileEmptyAlternative);
         return file.Profile;
     }
 

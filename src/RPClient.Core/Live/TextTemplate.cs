@@ -10,51 +10,72 @@ public sealed record TokenInfo(string Text, string Label);
 /// <summary>Textos con datos en vivo, como <c>Escuchando {cancion}</c>.</summary>
 public static partial class TextTemplate
 {
-    private const string Countdown = "dias_hasta";
-    private const string SongLink = "enlace_cancion";
-    private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
-    private static readonly string[] DateFormats = ["d/M/yyyy", "yyyy-M-d"];
+    private const string Countdown = "days_until";
+    private const string SongLink = "song_link";
+    // «03/04» no significa lo mismo en todas partes, así que las barras solo valen con el nombre en español.
+    private const string SpanishDate = "d/M/yyyy";
+    private const string AnyDate = "yyyy-M-d";
     private static readonly char[] Separators = [' ', '-', '–', '—', '·', '|', ',', ':', '/'];
+
+    // Los nombres en español valen en cualquier idioma: están en los perfiles ya guardados.
+    private static readonly Dictionary<string, string> SpanishNames = new()
+    {
+        ["cancion"] = "song",
+        ["artista"] = "artist",
+        ["reproductor"] = "player",
+        ["enlace_cancion"] = SongLink,
+        ["hora"] = "time",
+        ["fecha"] = "date",
+        ["dias_hasta"] = Countdown,
+    };
 
     private static readonly Dictionary<string, (LiveNeeds Needs, Func<LiveData, string?> Read)> Values = new()
     {
-        ["cancion"] = (LiveNeeds.Song, d => d.Song?.Title),
-        ["artista"] = (LiveNeeds.Song, d => d.Song?.Artist),
+        ["song"] = (LiveNeeds.Song, d => d.Song?.Title),
+        ["artist"] = (LiveNeeds.Song, d => d.Song?.Artist),
         ["album"] = (LiveNeeds.Song, d => d.Song?.Album),
-        ["reproductor"] = (LiveNeeds.Song | LiveNeeds.Player, d => d.Song?.Player?.Name),
+        ["player"] = (LiveNeeds.Song | LiveNeeds.Player, d => d.Song?.Player?.Name),
         [SongLink] = (LiveNeeds.Song | LiveNeeds.Player | LiveNeeds.Link, d => d.SongUrl),
         ["app"] = (LiveNeeds.App, d => d.App),
-        ["hora"] = (LiveNeeds.None, d => d.Now.ToString("H:mm", Spanish)),
-        ["fecha"] = (LiveNeeds.None, d => d.Now.ToString("d 'de' MMMM", Spanish)),
+        ["time"] = (LiveNeeds.None, d => d.Now.ToString("H:mm", CultureInfo.InvariantCulture)),
+        ["date"] = (LiveNeeds.None, d => d.Now.ToString(Language.IsSpanish ? "d 'de' MMMM" : "MMMM d", Language.Current)),
         ["cpu"] = (LiveNeeds.Usage, d => d.Cpu is { } value ? $"{value} %" : null),
         ["ram"] = (LiveNeeds.Usage, d => d.Memory is { } value ? $"{value} %" : null),
     };
 
+    /// <summary>Un dato tal como se escribe en el idioma de la aplicación: «{song}» o «{cancion}».</summary>
+    public static string Token(string name) =>
+        $"{{{(Language.IsSpanish ? SpanishNames.FirstOrDefault(n => n.Value == name).Key ?? name : name)}}}";
+
+    /// <summary>Una cuenta atrás hasta fin de año, para cambiarle la fecha.</summary>
+    public static string GetCountdown(DateTimeOffset now) =>
+        Token(Countdown)[..^1] + (Language.IsSpanish ? $":31/12/{now.Year}}}" : $":{now.Year}-12-31}}");
+
     /// <summary>Los datos que se ofrecen, en el orden del menú.</summary>
     public static IReadOnlyList<TokenInfo> GetTokens(DateTimeOffset now) =>
     [
-        new("{cancion}", "Canción"),
-        new("{artista}", "Artista"),
-        new("{album}", "Álbum"),
-        new("{reproductor}", "Reproductor"),
-        new("{app}", "Programa en uso"),
-        new("{hora}", "Hora"),
-        new("{fecha}", "Fecha"),
-        new($"{{{Countdown}:31/12/{now.Year}}}", "Días hasta una fecha"),
-        new("{cpu}", "Uso del procesador"),
-        new("{ram}", "Uso de la memoria"),
+        new(Token("song"), Texts.TokenSong),
+        new(Token("artist"), Texts.TokenArtist),
+        new(Token("album"), Texts.TokenAlbum),
+        new(Token("player"), Texts.TokenPlayer),
+        new(Token("app"), Texts.TokenApp),
+        new(Token("time"), Texts.TokenTime),
+        new(Token("date"), Texts.TokenDate),
+        new(GetCountdown(now), Texts.TokenCountdown),
+        new(Token("cpu"), Texts.TokenCpu),
+        new(Token("ram"), Texts.TokenRam),
     ];
 
     /// <summary>Los que se ofrecen en un enlace. El primero es una dirección completa; los demás, partes de una.</summary>
-    public static IReadOnlyList<TokenInfo> LinkTokens { get; } =
+    public static IReadOnlyList<TokenInfo> LinkTokens =>
     [
-        new($"{{{SongLink}}}", "Enlace a la canción"),
-        new("{cancion}", "Canción"),
-        new("{artista}", "Artista"),
-        new("{album}", "Álbum"),
+        new(Token(SongLink), Texts.TokenSongLink),
+        new(Token("song"), Texts.TokenSong),
+        new(Token("artist"), Texts.TokenArtist),
+        new(Token("album"), Texts.TokenAlbum),
     ];
 
-    public static bool IsWholeUrl(string token) => token.Trim() == LinkTokens[0].Text;
+    public static bool IsWholeUrl(string token) => Tokens().Match(token) is { Success: true } match && match.Value == token.Trim() && NameOf(match) == SongLink;
 
     /// <summary>Indica si se ha añadido algo a un dato que ya es una dirección completa.</summary>
     public static bool HasBadUrl(string text) => Tokens().Matches(text) is var tokens && tokens.Any(m => NameOf(m) == SongLink) && tokens[0].Value != text.Trim();
@@ -121,10 +142,13 @@ public static partial class TextTemplate
     private static bool IsKnown(Match match) => NameOf(match) is var name && (name == Countdown || Values.ContainsKey(name));
 
     private static DateOnly? ParseDate(Match match) =>
-        DateOnly.TryParseExact(match.Groups[2].Value.Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+        DateOnly.TryParseExact(match.Groups[2].Value.Trim(), Simplify(match) == Countdown ? [AnyDate] : [SpanishDate, AnyDate], CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
+    /// <summary>El nombre en inglés, se haya escrito en el idioma que se haya escrito.</summary>
+    private static string NameOf(Match match) => Simplify(match) is var name && SpanishNames.TryGetValue(name, out var english) ? english : name;
 
     /// <summary>Sin acentos ni mayúsculas, para que «{Canción}» también valga.</summary>
-    private static string NameOf(Match match) => string.Concat(match.Groups[1].Value.Normalize(NormalizationForm.FormD)
+    private static string Simplify(Match match) => string.Concat(match.Groups[1].Value.Normalize(NormalizationForm.FormD)
         .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)).ToLowerInvariant();
 
     private static string Shorten(string text, int maxLength)

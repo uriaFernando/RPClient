@@ -36,6 +36,9 @@ Al cerrar la conexión, Discord retira la presencia.
 
 ## Decisiones
 
+- **Poco peso.** Sin contar .NET, la aplicación ocupa menos de 1 MB. Por eso `MediaSession` y `NotifyIcon` llaman directamente a Windows: la librería oficial para leer la música pesa 25 MB, y WinForms, que trae el icono de la bandeja, otro tanto.
+- **La ventana se crea y se destruye.** En la bandeja no existe, y al cerrarla se devuelve la memoria a Windows. Se dibuja sin la tarjeta gráfica porque su controlador ocupa más que la propia ventana.
+- **Idioma.** Los textos están en `Texts.resx` (inglés) y `Texts.es.resx`. Al cambiar de idioma se vuelve a crear la ventana. Los datos en vivo tienen nombre en los dos idiomas, y ambos valen siempre para que los perfiles guardados sigan funcionando.
 - **Cliente propio.** El protocolo local es sencillo, y la versión publicada de `discord-rpc-csharp` no permite cambiar el nombre visible.
 - **Publicación explícita.** Con un perfil activo, los cambios esperan a **Publicar cambios** para que nadie vea textos a medias. Al abrir la aplicación se recupera el último perfil *publicado*, no el último editado.
 - **Lo elegido a mano manda.** Si activas un perfil mientras se cumple una regla, se queda hasta que se cumpla otra o deje de cumplirse esa. Las que se cumplan en los primeros 4 segundos cuentan como ya cumplidas, porque la música tarda un instante en leerse.

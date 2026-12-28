@@ -9,7 +9,7 @@
 
   <PropertyGroup>
     <!-- Versión de las compilaciones locales. La de cada release la pone .github/workflows/release.yml. -->
-    <Version>2.0.0-dev</Version>
+    <Version>2.1.0-dev</Version>
     <Product>RPClient</Product>
     <Authors>uriaFernando</Authors>
     <Copyright>Copyright (c) 2026 uriaFernando</Copyright>

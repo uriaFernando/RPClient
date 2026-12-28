@@ -1,6 +1,6 @@
-## Qué cambia
+## What changes
 
-## Cómo se ha probado
+## How it was tested
 
-- [ ] `dotnet test` pasa
-- [ ] Si cambia la interfaz: revisada en tema claro y oscuro (añade una captura)
+- [ ] `dotnet test` passes
+- [ ] If the interface changes: checked in light and dark themes, in English and Spanish (add a screenshot)

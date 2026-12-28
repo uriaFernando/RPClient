@@ -15,6 +15,8 @@ public sealed record AppSettings
     /// no se publiquen cambios que el usuario dejó a medias.
     /// </summary>
     public PresenceProfile? LastPublished { get; init; }
+    /// <summary>«en» o «es». Vacío = el de Windows.</summary>
+    public string Language { get; init; } = "";
     public bool ConnectOnLaunch { get; init; } = true;
     public bool CloseToTray { get; init; } = true;
     /// <summary>Cliente de Discord al que conectarse (0-9). Null = el primero disponible.</summary>

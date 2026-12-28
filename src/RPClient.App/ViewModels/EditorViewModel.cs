@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using RPClient.Core;
 using RPClient.Core.Live;
 using RPClient.Core.Profiles;
 using RPClient.Core.Validation;
@@ -44,11 +45,11 @@ public sealed class ButtonViewModel(EditorViewModel editor, ProfileButton button
     private string _url = button.Url;
 
     public int Index => editor.Buttons.IndexOf(this);
-    public string Title => $"Botón {Index + 1}";
-    public string RemoveLabel => $"Quitar el botón {Index + 1}";
+    public string Title => string.Format(Texts.ButtonNumber, Index + 1);
+    public string RemoveLabel => string.Format(Texts.RemoveButton, Index + 1);
     public string Label { get => _label; set { if (Set(ref _label, value)) editor.CommitButtons(); } }
     public string Url { get => _url; set { if (Set(ref _url, value)) editor.CommitButtons(); } }
-    public string CardLabel => string.IsNullOrWhiteSpace(Label) ? "Botón sin texto" : editor.RenderLabel(Label);
+    public string CardLabel => string.IsNullOrWhiteSpace(Label) ? Texts.ButtonWithoutText : editor.RenderLabel(Label);
     public void RefreshCard() => Raise(nameof(CardLabel));
     public string? LabelError => editor.Errors[$"Buttons{Index}Label"];
     public string? UrlError => editor.Errors[$"Buttons{Index}Url"];
@@ -65,7 +66,7 @@ public sealed class AlternativeViewModel(EditorViewModel editor, AlternativeList
     private int Index => list.Items.IndexOf(this);
     public string Text { get => _text; set { if (Set(ref _text, value)) editor.CommitAlternatives(list, Index + 1); } }
     public string Label => $"{list.Noun} {Index + 2}";
-    public string RemoveLabel => $"Quitar {Label.ToLowerInvariant()}";
+    public string RemoveLabel => string.Format(Texts.RemoveNamed, Label.ToLowerInvariant());
     public string? Error => editor.Errors[$"{list.Field}Rotation{Index}"];
     public string? Warning => editor.Warnings[$"{list.Field}Rotation{Index}"];
     public Command Remove => new(() => { list.Items.Remove(this); editor.CommitAlternatives(list, 0); });
@@ -74,12 +75,12 @@ public sealed class AlternativeViewModel(EditorViewModel editor, AlternativeList
 
 /// <summary>Las alternativas de un campo.</summary>
 /// <param name="profileField">Campo del perfil, como lo nombra el validador.</param>
-public sealed class AlternativeList(EditorViewModel editor, string profileField, string noun) : Observable
+public sealed class AlternativeList(EditorViewModel editor, string profileField, Func<string> noun) : Observable
 {
     private const int Max = 9;
 
     public string Field => profileField;
-    public string Noun => noun;
+    public string Noun => noun();
     public ObservableCollection<AlternativeViewModel> Items { get; } = [];
     public bool HasItems => Items.Count > 0;
     /// <summary>Las imágenes no admiten datos en vivo: tienen que existir de antemano.</summary>
@@ -126,14 +127,21 @@ public sealed class EditorViewModel : Observable
         _startTime = FormatTime(profile.Timestamps.Start);
         _endTime = FormatTime(profile.Timestamps.End);
         Buttons = [.. profile.Buttons.Select(b => new ButtonViewModel(this, b))];
-        MoreDetails = new(this, nameof(PresenceProfile.Details), "Texto");
-        MoreState = new(this, nameof(PresenceProfile.State), "Texto");
-        MoreImages = new(this, nameof(PresenceProfile.LargeImage), "Imagen");
+        MoreDetails = new(this, nameof(PresenceProfile.Details), () => Texts.Text);
+        MoreState = new(this, nameof(PresenceProfile.State), () => Texts.Text);
+        MoreImages = new(this, nameof(PresenceProfile.LargeImage), () => Texts.Image);
         Fill(MoreDetails, profile.Rotation.Details);
         Fill(MoreState, profile.Rotation.State);
         Fill(MoreImages, profile.Rotation.Images);
         _rendered = Render();
         (Issues, Errors, Warnings, PartErrors) = Check(profile);
+    }
+
+    /// <summary>Vuelve a escribir los avisos, que dependen del idioma.</summary>
+    internal void Revalidate()
+    {
+        (Issues, Errors, Warnings, PartErrors) = Check(Profile);
+        Refresh();
     }
 
     /// <summary>El usuario ha modificado el perfil.</summary>
@@ -153,14 +161,14 @@ public sealed class EditorViewModel : Observable
 
     public string PartTitle => Part switch
     {
-        CardPart.Activity => "Actividad",
-        CardPart.Details => "Detalles",
-        CardPart.State => "Estado",
-        CardPart.LargeImage => "Imagen grande",
-        CardPart.SmallImage => "Imagen pequeña",
-        CardPart.Time => "Tiempo",
-        CardPart.Buttons => "Botones",
-        _ => "Lista de miembros",
+        CardPart.Activity => Texts.PartActivity,
+        CardPart.Details => Texts.Details,
+        CardPart.State => Texts.PartState,
+        CardPart.LargeImage => Texts.LargeImage,
+        CardPart.SmallImage => Texts.SmallImage,
+        CardPart.Time => Texts.PartTime,
+        CardPart.Buttons => Texts.PartButtons,
+        _ => Texts.MemberList,
     };
 
     // --- Campos del perfil ---
@@ -169,9 +177,9 @@ public sealed class EditorViewModel : Observable
     /// <summary>Discord no deja elegir la prioridad: ordena por tipo y, si coincide, pone antes lo más reciente.</summary>
     public string TypeOrder => Type switch
     {
-        ActivityType.Competing => "Discord la coloca por encima de tus demás actividades.",
-        ActivityType.Playing => "Discord la coloca por encima de lo que escuchas o ves. De varias «Jugando», solo muestra una.",
-        _ => "Discord la coloca por debajo de «Jugando» y «Compitiendo».",
+        ActivityType.Competing => Texts.TypeCompeting,
+        ActivityType.Playing => Texts.TypePlaying,
+        _ => Texts.TypeBelow,
     };
     public StatusDisplay StatusDisplay { get => Profile.StatusDisplay; set => Update(Profile with { StatusDisplay = value }); }
     public string DisplayName { get => Profile.DisplayName; set => Update(Profile with { DisplayName = value }); }
@@ -180,11 +188,11 @@ public sealed class EditorViewModel : Observable
     public string State { get => Profile.State; set { MoreState.Edited = 0; Update(Profile with { State = value }); } }
     public string StateUrl { get => Profile.StateUrl; set => Update(Profile with { StateUrl = value }); }
     public string LargeSource { get => Profile.LargeImage.Source; set { MoreImages.Edited = 0; Update(Profile with { LargeImage = Profile.LargeImage with { Source = value } }); } }
-    public IReadOnlyList<Choice<LiveImage>> LiveImages { get; } =
+    public IReadOnlyList<Choice<LiveImage>> LiveImages =>
     [
-        new(LiveImage.None, "La misma imagen"),
-        new(LiveImage.Cover, "La carátula"),
-        new(LiveImage.Logo, "El logo del reproductor"),
+        new(LiveImage.None, Texts.WhileMusicSame),
+        new(LiveImage.Cover, Texts.WhileMusicCover),
+        new(LiveImage.Logo, Texts.WhileMusicLogo),
     ];
     public LiveImage LargeLive { get => LiveOf(Profile.LargeImage); set => Update(Profile with { LargeImage = WithLive(Profile.LargeImage, value) }); }
     public LiveImage SmallLive { get => LiveOf(Profile.SmallImage); set => Update(Profile with { SmallImage = WithLive(Profile.SmallImage, value) }); }
@@ -195,11 +203,11 @@ public sealed class EditorViewModel : Observable
 
     private static LiveImage LiveOf(ProfileImage image) => image.SongCover ? LiveImage.Cover : image.PlayerLogo ? LiveImage.Logo : LiveImage.None;
     private static ProfileImage WithLive(ProfileImage image, LiveImage live) => image with { SongCover = live == LiveImage.Cover, PlayerLogo = live == LiveImage.Logo };
-    private static string LabelOf(LiveImage live) => live switch { LiveImage.Cover => "Imagen si no hay carátula", LiveImage.Logo => "Imagen si no hay logo", _ => "Imagen" };
+    private static string LabelOf(LiveImage live) => live switch { LiveImage.Cover => Texts.ImageIfNoCover, LiveImage.Logo => Texts.ImageIfNoLogo, _ => Texts.Image };
     private static string? HintOf(LiveImage live) => live switch
     {
-        LiveImage.Cover => "Se busca en Deezer con el título y el artista.",
-        LiveImage.Logo => "Reconoce Spotify, YouTube Music, YouTube, Apple Music, Deezer, SoundCloud y Amazon Music.",
+        LiveImage.Cover => Texts.LiveCoverHint,
+        LiveImage.Logo => Texts.LiveLogoHint,
         _ => null,
     };
     public string LargeText { get => Profile.LargeImage.Text; set => Update(Profile with { LargeImage = Profile.LargeImage with { Text = value } }); }
@@ -277,11 +285,11 @@ public sealed class EditorViewModel : Observable
     public ObservableCollection<ButtonViewModel> Buttons { get; }
     public bool HasButtons => Buttons.Count > 0;
     public bool CanAddButton => Buttons.Count < ProfileValidator.MaxButtons;
-    public string AddButtonLabel => HasButtons ? "Añadir otro botón" : "Añadir botón";
+    public string AddButtonLabel => HasButtons ? Texts.AddAnotherButton : Texts.AddButton;
     public Command AddButton => new(() =>
     {
         if (!CanAddButton) return;
-        Buttons.Add(new(this, new("Más información", "https://")));
+        Buttons.Add(new(this, new(Texts.MoreInformation, "https://")));
         CommitButtons();
     });
 
@@ -306,8 +314,9 @@ public sealed class EditorViewModel : Observable
     public AlternativeList MoreState { get; }
     public AlternativeList MoreImages { get; }
 
-    public IReadOnlyList<Choice<int>> RotationTimes { get; } =
-        [new(15, "15 segundos"), new(30, "30 segundos"), new(60, "1 minuto"), new(300, "5 minutos"), new(600, "10 minutos"), new(1800, "30 minutos")];
+    public IReadOnlyList<Choice<int>> RotationTimes =>
+        [new(15, string.Format(Texts.Seconds, 15)), new(30, string.Format(Texts.Seconds, 30)), new(60, Texts.Minute),
+            new(300, string.Format(Texts.Minutes, 5)), new(600, string.Format(Texts.Minutes, 10)), new(1800, string.Format(Texts.Minutes, 30))];
 
     /// <summary>Null llega si el archivo tiene una duración que no está en la lista, y se conserva.</summary>
     public int? RotationSeconds
@@ -334,33 +343,33 @@ public sealed class EditorViewModel : Observable
 
     public string CardType => Type switch
     {
-        ActivityType.Listening => "Escuchando",
-        ActivityType.Watching => "Viendo",
-        ActivityType.Competing => "Compitiendo en",
-        _ => "Jugando a",
+        ActivityType.Listening => Texts.ListeningTo,
+        ActivityType.Watching => Texts.Watching,
+        ActivityType.Competing => Texts.CompetingIn,
+        _ => Texts.PlayingGame,
     };
 
-    public string ApplicationName => _applicationName(Profile.ApplicationId) ?? "Tu aplicación";
+    public string ApplicationName => _applicationName(Profile.ApplicationId) ?? Texts.YourApplication;
     public string CardName => IsBlank(_rendered.DisplayName) ? ApplicationName : _rendered.DisplayName;
     public bool HasDetails => !IsBlank(_rendered.Details);
     // Un dato sin valor no se vería en Discord; aquí se deja escrito, atenuado, para que se sepa que está.
-    public string CardDetails => FirstWithText(_rendered.Details, Pick(Details, MoreDetails), "Añadir detalles");
+    public string CardDetails => FirstWithText(_rendered.Details, Pick(Details, MoreDetails), Texts.AddDetails);
     public bool HasState => !IsBlank(_rendered.State) || ShowParty;
     public string CardLargeSource => _rendered.LargeImage.Source;
-    public string CardLargeLabel => FirstWithText(CardLargeSource, LargeLive switch { LiveImage.Cover => "Sin carátula", LiveImage.Logo => "Sin logo", _ => "Añadir imagen" });
+    public string CardLargeLabel => FirstWithText(CardLargeSource, LargeLive switch { LiveImage.Cover => Texts.NoCover, LiveImage.Logo => Texts.NoLogo, _ => Texts.AddImage });
     public string CardSmallSource => _rendered.SmallImage.Source;
 
     public string CardState
     {
         get
         {
-            var party = Profile.Party is { } p ? $"({p.Size} de {p.Max})" : "";
+            var party = Profile.Party is { } p ? string.Format(Texts.PartyCount, p.Size, p.Max) : "";
             var text = $"{_rendered.State.Trim()} {party}".Trim();
-            return FirstWithText(text, Pick(State, MoreState), "Añadir estado");
+            return FirstWithText(text, Pick(State, MoreState), Texts.AddState);
         }
     }
 
-    public string CardTimeText => _time.Text ?? (TimeMode == TimestampMode.Song ? "Cuando suene música" : "Tiempo sin indicar");
+    public string CardTimeText => _time.Text ?? (TimeMode == TimestampMode.Song ? Texts.TimeWhenMusic : Texts.TimeUnset);
     public bool HasTime => _time.Text is not null;
     public bool HasProgress => _time.Progress is not null;
     public double Progress => _time.Progress ?? 0;
@@ -476,7 +485,7 @@ public sealed class EditorViewModel : Observable
     }
 
     private static string? TimeError(DateTime? date, string time) =>
-        date is null || time.Trim().Length == 0 || ParseTime(time) is not null ? null : "Escribe la hora como 14:30.";
+        date is null || time.Trim().Length == 0 || ParseTime(time) is not null ? null : Texts.TimeProblem;
 
     private static TimeSpan? ParseTime(string text) =>
         DateTime.TryParseExact(text.Trim(), TimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value.TimeOfDay : null;

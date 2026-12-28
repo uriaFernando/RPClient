@@ -18,9 +18,9 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      # Para subir de versión mayor o menor, cambia «2.0» aquí. El último número aumenta solo.
+      # Para subir de versión mayor o menor, cambia «2.1» aquí. El último número aumenta solo.
       - id: version
-        run: echo "version=2.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+        run: echo "version=2.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
   build:
     needs: version
@@ -52,9 +52,12 @@ jobs:
         run: |
           previous=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           {
-            echo "Descarga **RPClient.exe** y ábrelo. No necesita instalación ni .NET. Para Windows de 64 bits; probado en Windows 11."
+            echo "Download one of them and open it; there is nothing to install. For 64-bit Windows, tested on Windows 11."
             echo
-            echo "## Cambios"
+            echo "- **RPClient.exe**: works on any PC."
+            echo "- **RPClient-lite.exe**: under 1 MB. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)."
+            echo
+            echo "## Changes"
             git log --no-merges --format='- %s (%h)' ${previous:+"$previous.."}HEAD
           } > notes.md
-          gh release create "v$VERSION" RPClient.exe --target "$GITHUB_SHA" --title "RPClient $VERSION" --notes-file notes.md
+          gh release create "v$VERSION" RPClient.exe RPClient-lite.exe --target "$GITHUB_SHA" --title "RPClient $VERSION" --notes-file notes.md

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using RPClient.Core;
 using RPClient.Core.Activities;
 using RPClient.Core.Profiles;
 using RPClient.Core.Validation;
@@ -174,7 +175,7 @@ public sealed class PresenceService : IAsyncDisposable
                 }
                 catch (DiscordClosedException e) when (e.Code == DiscordClosedException.InvalidClientId)
                 {
-                    SetStatus(new(PresenceState.Rejected, null, "Discord no reconoce este Application ID."));
+                    SetStatus(new(PresenceState.Rejected, null, Texts.DiscordUnknownApplication));
                     await WaitAsync(changed).ConfigureAwait(false);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)

@@ -6,33 +6,27 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Shapes;
+using RPClient.Core;
 using RPClient.App.Controls;
 using RPClient.App.ViewModels;
-using Forms = System.Windows.Forms;
 
 namespace RPClient.App;
 
 /// <summary>Icono de la bandeja y su menú.</summary>
 public sealed class TrayIcon : IDisposable
 {
-    private const int MaxTooltip = 127;
-
     private readonly MainViewModel _model;
     private readonly Action _open;
     private readonly Action _exit;
-    private readonly System.Drawing.Icon _active = LoadIcon("app");
-    private readonly System.Drawing.Icon _idle = LoadIcon("off");
-    private readonly Forms.NotifyIcon _icon;
+    private readonly IntPtr _active = NotifyIcon.LoadIcon("app");
+    private readonly IntPtr _idle = NotifyIcon.LoadIcon("off");
+    private readonly NotifyIcon _icon = new();
 
     public TrayIcon(MainViewModel model, Action open, Action exit)
     {
         (_model, _open, _exit) = (model, open, exit);
-        _icon = new() { Visible = true };
-        _icon.MouseClick += (_, e) =>
-        {
-            if (e.Button == Forms.MouseButtons.Left) _open();
-            else if (e.Button == Forms.MouseButtons.Right) ShowMenu();
-        };
+        _icon.LeftClick += _open;
+        _icon.RightClick += ShowMenu;
         _model.PropertyChanged += OnModelChanged;
         Update();
     }
@@ -46,8 +40,8 @@ public sealed class TrayIcon : IDisposable
         foreach (var profile in _model.Profiles)
             menu.Items.Add(Menus.Item(profile.Name, profile.Id == _model.MarkedId ? Glyphs.Check : null, () => _model.ActivateProfile(profile.Id)));
         if (_model.Profiles.Count > 0) menu.Items.Add(new Separator());
-        menu.Items.Add(Menus.Item("Abrir RPClient", null, _open));
-        menu.Items.Add(Menus.Item("Salir", null, _exit));
+        menu.Items.Add(Menus.Item(Texts.OpenRPClient, null, _open));
+        menu.Items.Add(Menus.Item(Texts.Quit, null, _exit));
         return menu;
     }
 
@@ -55,8 +49,8 @@ public sealed class TrayIcon : IDisposable
     {
         _model.PropertyChanged -= OnModelChanged;
         _icon.Dispose();
-        _active.Dispose();
-        _idle.Dispose();
+        NotifyIcon.FreeIcon(_active);
+        NotifyIcon.FreeIcon(_idle);
     }
 
     /// <summary>El estado es a la vez el interruptor: un clic activa o desactiva la presencia.</summary>
@@ -104,18 +98,7 @@ public sealed class TrayIcon : IDisposable
         if (e.PropertyName is nameof(MainViewModel.TrayStatus) or "") Update();
     }
 
-    private void Update()
-    {
-        _icon.Icon = _model.IsLive ? _active : _idle;
-        var text = $"RPClient: {_model.TrayStatus}";
-        _icon.Text = text.Length > MaxTooltip ? text[..MaxTooltip] : text;
-    }
-
-    private static System.Drawing.Icon LoadIcon(string name)
-    {
-        using var stream = Application.GetResourceStream(new($"/RPClient;component/Assets/{name}.ico", UriKind.Relative)).Stream;
-        return new(stream, Forms.SystemInformation.SmallIconSize);
-    }
+    private void Update() => _icon.Show(_model.IsLive ? _active : _idle, $"RPClient: {_model.TrayStatus}");
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

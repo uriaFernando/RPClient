@@ -1,29 +1,40 @@
-# Contribuir a RPClient
+# Contributing to RPClient
 
-## Preparar el entorno
+## Set up
 
-Necesitas Windows y el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). No hacen falta más herramientas.
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Nothing else.
 
-| Para | Comando |
+| To | Command |
 |---|---|
-| Abrir la aplicación | `dotnet run --project src/RPClient.App` |
-| Pasar las pruebas | `dotnet test` |
-| Crear el ejecutable | `dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -o publish` |
+| Open the app | `dotnet run --project src/RPClient.App` |
+| Run the tests | `dotnet test` |
+| Build `RPClient.exe` | `dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -o publish` |
+| Build `RPClient-lite.exe` | The same command with `--self-contained false`; then rename the file |
 
-Las pruebas usan un Discord simulado, así que no cambian tu presencia. La aplicación sí: usa tu Discord y los datos de `%APPDATA%\RPClient`. Si ya tienes una copia abierta, `dotnet run` solo muestra esa; ciérrala antes desde la bandeja.
+The tests use a simulated Discord, so they don't change your presence. The app does: it uses your Discord and the data in `%APPDATA%\RPClient`. To use another folder, set the `RPCLIENT_DATA` environment variable. If a copy is already open, `dotnet run` only brings it to the front; exit it from the tray first.
 
-## Proponer un cambio
+## Propose a change
 
-1. Crea una rama desde `main`.
-2. Haz el cambio y añade pruebas si modifica el comportamiento.
-3. Abre un pull request. GitHub pasará las pruebas, compilará el ejecutable y comprobará que arranca. Puedes descargarlo desde la propia ejecución.
+1. Create a branch from `main`.
+2. Make the change, and add tests if it affects behavior.
+3. Open a pull request. GitHub runs the tests, builds both executables and checks that they start. You can download them from that run.
 
-Las advertencias del compilador cuentan como errores. Los textos de la interfaz, los comentarios y los commits van en español; los nombres del código, en inglés.
+Compiler warnings count as errors. Names in the code are in English; comments and commits are in Spanish. Issues and pull requests are welcome in either language.
 
-## Publicar una versión
+## Texts and translations
 
-Cada push o merge a `main` publica una [release](https://github.com/uriaFernando/RPClient/releases) con `RPClient.exe`, siempre que pasen las pruebas y el ejecutable arranque.
+The app's texts are in [Texts.resx](src/RPClient.Core/Texts.resx) (English, the default) and [Texts.es.resx](src/RPClient.Core/Texts.es.resx) (Spanish). A test checks that both have the same texts.
 
-- **Número:** `2.0.N`, donde `N` aumenta solo. Para pasar a `2.1` o `3.0`, cambia la versión en [release.yml](.github/workflows/release.yml).
-- **Notas:** son los títulos de los commits desde la versión anterior, así que conviene que se entiendan por sí solos.
-- **Sin publicar:** añade `[skip ci]` al mensaje del commit, por ejemplo si solo cambias documentación. Tampoco se pasarán las pruebas.
+To add a language, copy `Texts.resx` as `Texts.<code>.resx`, translate it, and add the language to `Language.cs`, to the list in `MainViewModel.Languages` and to `SatelliteResourceLanguages` in `RPClient.App.csproj`.
+
+## Publish a version
+
+Every push or merge to `main` publishes a [release](https://github.com/uriaFernando/RPClient/releases), as long as the tests pass and both executables start.
+
+- **Number:** `2.1.N`, where `N` goes up on its own. To move to `2.2` or `3.0`, change the version in [release.yml](.github/workflows/release.yml).
+- **Notes:** the titles of the commits since the previous version, so they should make sense on their own.
+- **Without publishing:** add `[skip ci]` to the commit message, for example if you only change documentation. The tests won't run either.
+
+## Static analysis
+
+[SonarQube Cloud](https://sonarcloud.io/summary/new_code?id=uriaFernando_RPClient) analyzes every push to `main` and every pull request. Its workflow needs the `SONAR_TOKEN` secret; without it, the analysis is skipped. It doesn't block releases.

@@ -1,6 +1,7 @@
 <UserControl x:Class="RPClient.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="clr-namespace:RPClient.Core;assembly=RPClient.Core"
              xmlns:c="clr-namespace:RPClient.App.Controls">
     <UserControl.Resources>
         <Style x:Key="Row" TargetType="Border">
@@ -14,66 +15,72 @@
             <StackPanel Width="560" Margin="0,32">
                 <TextBlock Style="{StaticResource Problem}" Margin="0,0,0,24" Text="{Binding Note}" Visibility="{Binding Note, Converter={StaticResource Show}}" />
     
-                <TextBlock Style="{StaticResource Section}" Text="Aplicaciones de Discord" />
+                <DockPanel>
+                    <ComboBox DockPanel.Dock="Right" Width="180" Height="36" BorderBrush="{DynamicResource Edge}" DisplayMemberPath="Name" SelectedValuePath="Value" ItemsSource="{Binding Languages, Mode=OneTime}" SelectedValue="{Binding Language}"
+                              AutomationProperties.Name="{x:Static t:Texts.LanguageName}" />
+                    <TextBlock Style="{StaticResource Section}" VerticalAlignment="Center" Text="{x:Static t:Texts.Language}" />
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="{x:Static t:Texts.DiscordApplications}" />
                 <ItemsControl ItemsSource="{Binding Applications}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource Row}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Quitar" Command="{Binding Remove}" IsEnabled="{Binding CanRemove}"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{x:Static t:Texts.Remove}" Command="{Binding Remove}" IsEnabled="{Binding CanRemove}"
                                             ToolTip="{Binding InUse}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding RemoveLabel}" AutomationProperties.HelpText="{Binding InUse}" />
                                     <TextBlock DockPanel.Dock="Right" Margin="16,0" VerticalAlignment="Center" Text="{Binding Id}" Foreground="{DynamicResource Muted}" Typography.NumeralAlignment="Tabular" />
-                                    <TextBox Style="{StaticResource Input}" MaxLength="100" AutomationProperties.Name="Nombre de la aplicación" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Style="{StaticResource Input}" MaxLength="100" AutomationProperties.Name="{x:Static t:Texts.ApplicationName}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                                 </DockPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Style="{StaticResource Link}" Margin="0,8,0,0" Content="Añadir aplicación" Command="{Binding ShowWelcome}" />
+                <Button Style="{StaticResource Link}" Margin="0,8,0,0" Content="{x:Static t:Texts.AddApplication}" Command="{Binding ShowWelcome}" />
     
-                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,8" Text="Al abrir y cerrar" />
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,8" Text="{x:Static t:Texts.OpenAndClose}" />
                 <Border Style="{StaticResource Row}">
                     <StackPanel VerticalAlignment="Center">
-                        <CheckBox Style="{StaticResource Switch}" Content="Abrir RPClient con Windows, en la bandeja" IsChecked="{Binding StartWithWindows}" />
+                        <CheckBox Style="{StaticResource Switch}" Content="{x:Static t:Texts.StartWithWindows}" IsChecked="{Binding StartWithWindows}" />
                         <TextBlock Style="{StaticResource Small}" Margin="0,4,56,8" Text="{Binding StartupHint}" Visibility="{Binding StartupHint, Converter={StaticResource Show}}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Row}">
-                    <CheckBox Style="{StaticResource Switch}" Content="Activar el último perfil al abrir" IsChecked="{Binding ConnectOnLaunch}" />
+                    <CheckBox Style="{StaticResource Switch}" Content="{x:Static t:Texts.ConnectOnLaunch}" IsChecked="{Binding ConnectOnLaunch}" />
                 </Border>
                 <Border Style="{StaticResource Row}">
-                    <CheckBox Style="{StaticResource Switch}" Content="Seguir en la bandeja al cerrar la ventana" IsChecked="{Binding CloseToTray}" />
+                    <CheckBox Style="{StaticResource Switch}" Content="{x:Static t:Texts.CloseToTray}" IsChecked="{Binding CloseToTray}" />
                 </Border>
     
-                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="Atajos de teclado" />
-                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,4" Text="Funcionan desde cualquier programa. Pulsa la combinación en el campo; con Supr se quita." />
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="{x:Static t:Texts.Shortcuts}" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,4" Text="{x:Static t:Texts.ShortcutsHint}" />
                 <Border Style="{StaticResource Row}">
                     <DockPanel>
-                        <c:ShortcutBox DockPanel.Dock="Right" Style="{StaticResource Input}" Width="180" Tag="Sin atajo" VerticalAlignment="Center" Shortcut="{Binding ToggleShortcut}" AutomationProperties.Name="Atajo para activar o detener" />
+                        <c:ShortcutBox DockPanel.Dock="Right" Style="{StaticResource Input}" Width="180" Tag="{x:Static t:Texts.NoShortcut}" VerticalAlignment="Center" Shortcut="{Binding ToggleShortcut}" AutomationProperties.Name="{x:Static t:Texts.ShortcutToggleName}" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Activar o detener" />
+                            <TextBlock Text="{x:Static t:Texts.ShortcutToggle}" />
                             <TextBlock Style="{StaticResource Problem}" FontSize="12" Text="{Binding ToggleShortcutError}" Visibility="{Binding ToggleShortcutError, Converter={StaticResource Show}}" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
                 <Border Style="{StaticResource Row}">
                     <DockPanel>
-                        <c:ShortcutBox DockPanel.Dock="Right" Style="{StaticResource Input}" Width="180" Tag="Sin atajo" VerticalAlignment="Center" Shortcut="{Binding NextShortcut}" AutomationProperties.Name="Atajo para pasar al siguiente perfil" />
+                        <c:ShortcutBox DockPanel.Dock="Right" Style="{StaticResource Input}" Width="180" Tag="{x:Static t:Texts.NoShortcut}" VerticalAlignment="Center" Shortcut="{Binding NextShortcut}" AutomationProperties.Name="{x:Static t:Texts.ShortcutNextName}" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Pasar al siguiente perfil" />
+                            <TextBlock Text="{x:Static t:Texts.ShortcutNext}" />
                             <TextBlock Style="{StaticResource Problem}" FontSize="12" Text="{Binding NextShortcutError}" Visibility="{Binding NextShortcutError, Converter={StaticResource Show}}" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
 
-                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="Programas que nunca se muestran" />
-                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,4" Text="No aparecerán como programa en uso ni se leerá la música que suene en ellos." />
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="{x:Static t:Texts.HiddenPrograms}" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,4" Text="{x:Static t:Texts.HiddenProgramsHint}" />
                 <ItemsControl ItemsSource="{Binding HiddenPrograms}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource Row}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Quitar" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Quitar {0}}"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{x:Static t:Texts.Remove}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat={x:Static t:Texts.RemoveNamed}}"
                                             Command="{Binding DataContext.ShowProgram, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                                     <TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                 </DockPanel>
@@ -81,21 +88,21 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Style="{StaticResource Link}" Margin="0,8,0,0" Content="Añadir programa" Click="OnHideProgram" />
+                <Button Style="{StaticResource Link}" Margin="0,8,0,0" Content="{x:Static t:Texts.AddProgram}" Click="OnHideProgram" />
 
-                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="Música en el navegador" />
-                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,8" TextWrapping="Wrap" Text="La plataforma se reconoce por el título de la pestaña. Si suena en segundo plano o en un panel lateral, puede no saberse." />
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="{x:Static t:Texts.BrowserMusic}" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,8" TextWrapping="Wrap" Text="{x:Static t:Texts.BrowserMusicHint}" />
                 <DockPanel>
                     <ComboBox DockPanel.Dock="Right" Width="180" Height="36" BorderBrush="{DynamicResource Edge}" DisplayMemberPath="Name" SelectedValuePath="Value" ItemsSource="{Binding WebPlayers, Mode=OneTime}" SelectedValue="{Binding WebPlayer}"
-                              AutomationProperties.Name="Plataforma que se supone si no se reconoce" />
-                    <TextBlock VerticalAlignment="Center" Text="Si no se reconoce, suponer que es" />
+                              AutomationProperties.Name="{x:Static t:Texts.BrowserPlayerName}" />
+                    <TextBlock VerticalAlignment="Center" Text="{x:Static t:Texts.BrowserPlayer}" />
                 </DockPanel>
 
-                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,8" Text="Varias cuentas" />
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,8" Text="{x:Static t:Texts.MultipleAccounts}" />
                 <DockPanel>
                     <ComboBox DockPanel.Dock="Right" Width="180" Height="36" BorderBrush="{DynamicResource Edge}" DisplayMemberPath="Name" ItemsSource="{Binding Pipes}" SelectedItem="{Binding Pipe}"
-                              AutomationProperties.Name="Discord que se usa si tienes varios abiertos" />
-                    <TextBlock VerticalAlignment="Center" Text="Discord que se usa si tienes varios abiertos" />
+                              AutomationProperties.Name="{x:Static t:Texts.MultipleDiscord}" />
+                    <TextBlock VerticalAlignment="Center" Text="{x:Static t:Texts.MultipleDiscord}" />
                 </DockPanel>
             </StackPanel>
         </ScrollViewer>

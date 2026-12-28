@@ -3,6 +3,8 @@ using System.IO.Pipes;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using RPClient.Core;
+
 namespace RPClient.Discord.Ipc;
 
 public sealed record DiscordUser(string Id, string Username, string? DisplayName, string? AvatarHash);
@@ -49,7 +51,7 @@ public sealed class DiscordConnection : IAsyncDisposable
             await connection.DisposeAsync().ConfigureAwait(false);
             // Si Discord explicó el cierre, ese motivo vale más que el fallo de escritura que provoca.
             if (connection._ready.Task.Exception?.InnerException is DiscordClosedException closed) throw closed;
-            if (e is TimeoutException) throw new DiscordUnavailableException("Discord no ha respondido a tiempo.", e);
+            if (e is TimeoutException) throw new DiscordUnavailableException(Texts.DiscordTimeout, e);
             throw;
         }
     }
@@ -75,7 +77,7 @@ public sealed class DiscordConnection : IAsyncDisposable
         }
         catch (TimeoutException e)
         {
-            throw new DiscordUnavailableException("Discord no ha respondido a tiempo.", e);
+            throw new DiscordUnavailableException(Texts.DiscordTimeout, e);
         }
         finally
         {
@@ -109,7 +111,7 @@ public sealed class DiscordConnection : IAsyncDisposable
                 last = e;
             }
         }
-        throw new DiscordUnavailableException("No se encuentra Discord. Comprueba que la aplicación de escritorio está abierta.", last);
+        throw new DiscordUnavailableException(Texts.DiscordNotFound, last);
     }
 
     private async Task SendAsync(IpcOpcode opcode, JsonObject payload, CancellationToken cancellationToken) =>
@@ -185,7 +187,7 @@ public sealed class DiscordConnection : IAsyncDisposable
 
         if (GetString(root, "nonce") is not { } nonce || !_pending.TryGetValue(nonce, out var reply)) return;
         if (eventName == "ERROR")
-            reply.TrySetException(new DiscordCommandException(GetInt(data, "code"), GetString(data, "message") ?? "Error desconocido de Discord."));
+            reply.TrySetException(new DiscordCommandException(GetInt(data, "code"), GetString(data, "message") ?? Texts.DiscordUnknownError));
         else
             reply.TrySetResult();
     }
@@ -193,11 +195,11 @@ public sealed class DiscordConnection : IAsyncDisposable
     private static DiscordClosedException ParseClose(byte[] payload)
     {
         using var document = JsonDocument.Parse(payload);
-        return new(GetInt(document.RootElement, "code"), GetString(document.RootElement, "message") ?? "Discord ha cerrado la conexión.");
+        return new(GetInt(document.RootElement, "code"), GetString(document.RootElement, "message") ?? Texts.DiscordClosed);
     }
 
     private static DiscordUnavailableException ConnectionLost(Exception? inner = null) =>
-        new("Se ha perdido la conexión con Discord.", inner);
+        new(Texts.DiscordLost, inner);
 
     private static string? GetString(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String

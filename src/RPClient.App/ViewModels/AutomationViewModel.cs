@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using RPClient.Core;
 using RPClient.Core.Automation;
 using RPClient.Core.Live;
 
@@ -26,7 +27,7 @@ public sealed class RuleViewModel : Observable
 
     public RuleTrigger Trigger { get => Rule.Trigger; set => Update(Rule with { Trigger = value }); }
     public RuleDays Days { get => Rule.Days; set => Update(Rule with { Days = value }); }
-    public string ProgramName => Rule.Program?.Name ?? "Elegir programa";
+    public string ProgramName => Rule.Program?.Name ?? Texts.ChooseProgram;
     public ProgramRef? Program { get => Rule.Program; set => Update(Rule with { Program = value }); }
 
     /// <summary>Null llega desde la lista desplegable mientras se actualizan sus opciones, y se ignora.</summary>
@@ -48,9 +49,9 @@ public sealed class RuleViewModel : Observable
     /// <summary>Lo que falta para que la regla funcione.</summary>
     public string? Problem => Trigger switch
     {
-        RuleTrigger.Program when Rule.Program is null => "Elige qué programa tiene que estar abierto.",
-        RuleTrigger.Idle when ParseMinutes(_minutes) is null => "Escribe los minutos con un número, a partir de 1.",
-        RuleTrigger.Schedule when ParseTime(_from) is null || ParseTime(_to) is null => "Escribe las horas como 14:30.",
+        RuleTrigger.Program when Rule.Program is null => Texts.RuleProgramProblem,
+        RuleTrigger.Idle when ParseMinutes(_minutes) is null => Texts.RuleIdleProblem,
+        RuleTrigger.Schedule when ParseTime(_from) is null || ParseTime(_to) is null => Texts.RuleScheduleProblem,
         _ => _owner.GetProfileProblem(Rule.ProfileId),
     };
 
@@ -88,19 +89,19 @@ public sealed class AutomationViewModel : Observable
     public ObservableCollection<RuleViewModel> Rules { get; }
     public IReadOnlyList<ProfileOption> Profiles { get; private set; } = [];
 
-    public IReadOnlyList<Choice<RuleTrigger>> Triggers { get; } =
+    public IReadOnlyList<Choice<RuleTrigger>> Triggers =>
     [
-        new(RuleTrigger.Program, "tengo abierto"),
-        new(RuleTrigger.Music, "suena música"),
-        new(RuleTrigger.Idle, "no uso el equipo"),
-        new(RuleTrigger.Schedule, "es este horario"),
+        new(RuleTrigger.Program, Texts.RuleProgram),
+        new(RuleTrigger.Music, Texts.RuleMusic),
+        new(RuleTrigger.Idle, Texts.RuleIdle),
+        new(RuleTrigger.Schedule, Texts.RuleSchedule),
     ];
 
-    public IReadOnlyList<Choice<RuleDays>> DayOptions { get; } =
+    public IReadOnlyList<Choice<RuleDays>> DayOptions =>
     [
-        new(RuleDays.Every, "Todos los días"),
-        new(RuleDays.Weekdays, "Lunes a viernes"),
-        new(RuleDays.Weekend, "Fin de semana"),
+        new(RuleDays.Every, Texts.DaysEvery),
+        new(RuleDays.Weekdays, Texts.DaysWeekdays),
+        new(RuleDays.Weekend, Texts.DaysWeekend),
     ];
 
     public bool HasRules => Rules.Count > 0;
@@ -118,7 +119,7 @@ public sealed class AutomationViewModel : Observable
         set { _main.UpdateSettings(s => s with { ShowWithoutRule = value }); Raise(); }
     }
 
-    public IReadOnlyList<Choice<bool>> Otherwise { get; } = [new(true, "El perfil que activé"), new(false, "Nada")];
+    public IReadOnlyList<Choice<bool>> Otherwise => [new(true, Texts.OtherwiseMine), new(false, Texts.Nothing)];
 
     /// <summary>Las reglas solo actúan con la presencia activa; si no lo está, se ofrece activarla aquí mismo.</summary>
     public bool NeedsStart => IsEnabled && HasRules && !_main.IsRunning;
@@ -137,13 +138,13 @@ public sealed class AutomationViewModel : Observable
     /// <summary>Vuelve a leer los perfiles, que pueden haber cambiado de nombre o de validez.</summary>
     public void Refresh()
     {
-        Profiles = [.. _main.Profiles.Select(p => new ProfileOption(p.Id, p.Name)), new(null, "Nada")];
+        Profiles = [.. _main.Profiles.Select(p => new ProfileOption(p.Id, p.Name)), new(null, Texts.Nothing)];
         RaiseAll();
         foreach (var rule in Rules) rule.Refresh();
     }
 
     internal string? GetProfileProblem(Guid? id) =>
-        id is { } known && _main.FindPublishable(known) is null ? "Este perfil tiene errores. Corrígelo para que se pueda mostrar." : null;
+        id is { } known && _main.FindPublishable(known) is null ? Texts.ProfileHasErrors : null;
 
     internal void RemoveProfile(Guid id)
     {

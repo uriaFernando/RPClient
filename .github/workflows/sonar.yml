@@ -1,0 +1,55 @@
+name: Sonar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analysis:
+    name: Análisis estático
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      # Los pull requests de Dependabot y de copias del repositorio no reciben los secretos.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Comprobar el token
+        id: token
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then echo "found=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Sin el secreto SONAR_TOKEN no se hace el análisis."; fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.found
+        with:
+          # Sonar necesita el historial para saber qué código es nuevo.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.token.outputs.found
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Analizar
+        if: steps.token.outputs.found
+        run: |
+          dotnet tool restore
+          dotnet sonarscanner begin -k:uriaFernando_RPClient -o:uriafernando -d:sonar.token="$SONAR_TOKEN" \
+            -d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml -d:sonar.scanner.scanAll=false
+          dotnet build --no-incremental
+          dotnet coverage collect "dotnet test --no-build" -f xml -o coverage.xml
+          dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"

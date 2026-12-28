@@ -35,33 +35,33 @@ public static class ProfileValidator
         void Warn(string field, string message) => issues.Add(new(field, IssueSeverity.Warning, message));
 
         if (string.IsNullOrWhiteSpace(profile.Name))
-            Error(nameof(profile.Name), "El perfil necesita un nombre.");
+            Error(nameof(profile.Name), Texts.ValidName);
 
         if (!IsApplicationId(profile.ApplicationId))
-            Error(nameof(profile.ApplicationId), "El Application ID debe tener entre 17 y 20 cifras.");
+            Error(nameof(profile.ApplicationId), Texts.ValidApplicationId);
 
         if (!Enum.IsDefined(profile.Type))
-            Error(nameof(profile.Type), "Discord no admite este tipo de actividad.");
+            Error(nameof(profile.Type), Texts.ValidType);
         if (!Enum.IsDefined(profile.StatusDisplay))
-            Error(nameof(profile.StatusDisplay), "El texto elegido para la lista de miembros no es válido.");
+            Error(nameof(profile.StatusDisplay), Texts.ValidListInvalid);
 
         if (profile.DisplayName.Trim().Length > MaxDisplayName)
-            Error(nameof(profile.DisplayName), $"El nombre visible admite como máximo {MaxDisplayName} caracteres.");
+            Error(nameof(profile.DisplayName), string.Format(Texts.ValidDisplayName, MaxDisplayName));
 
-        CheckText(nameof(profile.Details), "Detalles", profile.Details);
-        CheckText(nameof(profile.State), "Estado", profile.State);
+        CheckText(nameof(profile.Details), Texts.Details, profile.Details);
+        CheckText(nameof(profile.State), Texts.PartState, profile.State);
         CheckData(nameof(profile.DisplayName), profile.DisplayName);
         CheckRotation(profile.Rotation);
-        CheckLinkedText(nameof(profile.DetailsUrl), "de los detalles", profile.DetailsUrl, profile.Details);
-        CheckLinkedText(nameof(profile.StateUrl), "del estado", profile.StateUrl, profile.State);
+        CheckLinkedText(nameof(profile.DetailsUrl), Texts.ValidLinkOfDetails, profile.DetailsUrl, profile.Details);
+        CheckLinkedText(nameof(profile.StateUrl), Texts.ValidLinkOfState, profile.StateUrl, profile.State);
 
         if (profile.StatusDisplay == StatusDisplay.Details && IsBlank(profile.Details))
-            Warn(nameof(profile.StatusDisplay), "La lista de miembros usa los detalles, pero están vacíos.");
+            Warn(nameof(profile.StatusDisplay), Texts.ValidListDetails);
         if (profile.StatusDisplay == StatusDisplay.State && IsBlank(profile.State))
-            Warn(nameof(profile.StatusDisplay), "La lista de miembros usa el estado, pero está vacío.");
+            Warn(nameof(profile.StatusDisplay), Texts.ValidListState);
 
-        CheckImage(nameof(profile.LargeImage), "grande", profile.LargeImage);
-        CheckImage(nameof(profile.SmallImage), "pequeña", profile.SmallImage);
+        CheckImage(nameof(profile.LargeImage), Texts.ValidLarge, profile.LargeImage);
+        CheckImage(nameof(profile.SmallImage), Texts.ValidSmall, profile.SmallImage);
         CheckTimestamps(profile);
         CheckParty(profile);
         CheckButtons(profile.Buttons);
@@ -71,35 +71,35 @@ public static class ProfileValidator
         {
             var length = value.Trim().Length;
             if (length != 0 && length is (< MinText or > MaxText))
-                Error(field, $"{label}: debe tener entre {MinText} y {MaxText} caracteres.");
+                Error(field, string.Format(Texts.ValidTextLength, label, MinText, MaxText));
             CheckData(field, value);
         }
 
         void CheckData(string field, string value)
         {
             if (TextTemplate.HasBadDate(value))
-                Error(field, $"Escribe la fecha así: {{dias_hasta:31/12/{DateTime.Now.Year}}}.");
+                Error(field, string.Format(Texts.ValidCountdown, TextTemplate.GetCountdown(DateTimeOffset.Now)));
             else if (TextTemplate.FindUnknown(value) is { } unknown)
-                Warn(field, $"{unknown} no es un dato conocido y se mostrará tal cual.");
+                Warn(field, string.Format(Texts.ValidUnknownData, unknown));
         }
 
         void CheckRotation(ProfileRotation rotation)
         {
             if (rotation.IsUsed && rotation.Seconds < ProfileRotation.MinSeconds)
-                Error(nameof(profile.Rotation), $"El cambio debe durar al menos {ProfileRotation.MinSeconds} segundos.");
+                Error(nameof(profile.Rotation), string.Format(Texts.ValidRotation, ProfileRotation.MinSeconds));
             for (var i = 0; i < rotation.Details.Count; i++) CheckText($"{nameof(profile.Details)}.Rotation[{i}]", "Detalles", rotation.Details[i]);
             for (var i = 0; i < rotation.State.Count; i++) CheckText($"{nameof(profile.State)}.Rotation[{i}]", "Estado", rotation.State[i]);
-            for (var i = 0; i < rotation.Images.Count; i++) CheckSource($"{nameof(profile.LargeImage)}.Rotation[{i}]", "grande", rotation.Images[i].Trim());
+            for (var i = 0; i < rotation.Images.Count; i++) CheckSource($"{nameof(profile.LargeImage)}.Rotation[{i}]", Texts.ValidLarge, rotation.Images[i].Trim());
         }
 
         void CheckSource(string field, string label, string source)
         {
             if (source.Length > MaxImageSource)
-                Error(field, $"La imagen {label} admite como máximo {MaxImageSource} caracteres.");
+                Error(field, string.Format(Texts.ValidImageLength, label, MaxImageSource));
             if (source.Contains("://") && !IsWebUrl(source))
-                Error(field, $"La URL de la imagen {label} debe empezar por http:// o https://.");
+                Error(field, string.Format(Texts.ValidImageUrl, label));
             else if (IsExpiringDiscordUrl(source))
-                Warn(field, "Los enlaces a adjuntos de Discord caducan; usa otro alojamiento o súbela al portal.");
+                Warn(field, Texts.ValidImageExpires);
         }
 
         void CheckUrl(string field, string label, string value, int max)
@@ -107,16 +107,16 @@ public static class ProfileValidator
             CheckData(field, value);
             if (TextTemplate.HasBadUrl(value))
             {
-                Error(field, $"Deja solo {TextTemplate.LinkTokens[0].Text} en el enlace {label}: ya es una dirección completa.");
+                Error(field, string.Format(Texts.ValidLinkWhole, TextTemplate.LinkTokens[0].Text, label));
                 return;
             }
             var url = TextTemplate.GetSampleUrl(value.Trim());
             if (url.Length > max)
-                Error(field, $"El enlace {label} admite como máximo {max} caracteres.");
+                Error(field, string.Format(Texts.ValidLinkLength, label, max));
             else if (!IsWebUrl(url))
                 Error(field, url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-                    ? $"Completa el enlace {label}."
-                    : $"El enlace {label} debe empezar por http:// o https://.");
+                    ? string.Format(Texts.ValidLinkComplete, label)
+                    : string.Format(Texts.ValidLinkStart, label));
         }
 
         void CheckLinkedText(string field, string label, string url, string text)
@@ -124,20 +124,20 @@ public static class ProfileValidator
             if (IsBlank(url)) return;
             CheckUrl(field, label, url, MaxLinkUrl);
             if (IsBlank(text))
-                Warn(field, $"El enlace {label} no se verá porque el texto está vacío.");
+                Warn(field, string.Format(Texts.ValidLinkNoText, label));
         }
 
         void CheckImage(string field, string label, ProfileImage image)
         {
             var source = image.Source.Trim();
-            CheckText($"{field}.Text", $"Texto de la imagen {label}", image.Text);
+            CheckText($"{field}.Text", string.Format(Texts.ValidImageText, label), image.Text);
             if (!IsBlank(image.Url))
-                CheckUrl($"{field}.Url", $"de la imagen {label}", image.Url, MaxLinkUrl);
+                CheckUrl($"{field}.Url", string.Format(Texts.ValidLinkOfImage, label), image.Url, MaxLinkUrl);
 
             if (source.Length == 0)
             {
                 if (!image.IsLive && (!IsBlank(image.Text) || !IsBlank(image.Url)))
-                    Warn($"{field}.Source", $"El texto y el enlace no se verán sin una imagen {label}.");
+                    Warn($"{field}.Source", string.Format(Texts.ValidImageMissing, label));
                 return;
             }
 
@@ -148,43 +148,43 @@ public static class ProfileValidator
         {
             var t = p.Timestamps;
             if (!Enum.IsDefined(t.Mode))
-                Error(nameof(p.Timestamps), "El modo de tiempo no es válido.");
+                Error(nameof(p.Timestamps), Texts.ValidTimeMode);
             if (t.Mode == TimestampMode.Custom)
             {
                 if (t.Start is null && t.End is null)
-                    Error(nameof(p.Timestamps), "Indica una fecha de inicio, de fin o ambas.");
+                    Error(nameof(p.Timestamps), Texts.ValidDatesMissing);
                 if (t.Start <= DateTimeOffset.UnixEpoch || t.End <= DateTimeOffset.UnixEpoch)
-                    Error(nameof(p.Timestamps), "Las fechas deben ser posteriores al 1 de enero de 1970.");
+                    Error(nameof(p.Timestamps), Texts.ValidDatesEpoch);
                 if (t.Start >= t.End)
-                    Error(nameof(p.Timestamps), "La fecha de fin debe ser posterior a la de inicio.");
+                    Error(nameof(p.Timestamps), Texts.ValidDatesOrder);
             }
             if (t.Mode == TimestampMode.Song && p.Type is not (ActivityType.Listening or ActivityType.Watching))
-                Warn(nameof(p.Timestamps), "Elige «Escuchando» en la actividad para que se vea como una barra de progreso.");
+                Warn(nameof(p.Timestamps), Texts.ValidTimeSong);
             else if (t.Mode != TimestampMode.Automatic && p.Type == ActivityType.Competing)
-                Warn(nameof(p.Timestamps), "Es posible que Discord no muestre el tiempo con el tipo Compitiendo.");
+                Warn(nameof(p.Timestamps), Texts.ValidTimeCompeting);
         }
 
         void CheckParty(PresenceProfile p)
         {
             if (p.Party is not { } party) return;
             if (party.Size < 1 || party.Max < party.Size)
-                Error(nameof(p.Party), "El grupo necesita al menos 1 persona y un máximo igual o mayor.");
+                Error(nameof(p.Party), Texts.ValidPartySize);
             if (p.Type != ActivityType.Playing)
-                Warn(nameof(p.Party), "Es posible que Discord solo muestre el grupo con el tipo Jugando.");
+                Warn(nameof(p.Party), Texts.ValidPartyType);
         }
 
         void CheckButtons(IReadOnlyList<ProfileButton> buttons)
         {
             if (buttons.Count > MaxButtons)
-                Error(nameof(PresenceProfile.Buttons), $"Discord admite como máximo {MaxButtons} botones.");
+                Error(nameof(PresenceProfile.Buttons), string.Format(Texts.ValidButtonCount, MaxButtons));
             for (var i = 0; i < buttons.Count; i++)
             {
                 var field = $"{nameof(PresenceProfile.Buttons)}[{i}]";
                 CheckData($"{field}.Label", buttons[i].Label);
                 // Con datos en vivo no se sabe cuánto ocupará; si no cabe, se recorta.
                 if (buttons[i].Label.Trim().Length < 1 || buttons[i].Label.Trim().Length > MaxButtonLabel && !TextTemplate.HasTokens(buttons[i].Label))
-                    Error($"{field}.Label", $"El texto del botón {i + 1} debe tener entre 1 y {MaxButtonLabel} caracteres.");
-                CheckUrl($"{field}.Url", $"del botón {i + 1}", buttons[i].Url, MaxButtonUrl);
+                    Error($"{field}.Label", string.Format(Texts.ValidButtonText, i + 1, MaxButtonLabel));
+                CheckUrl($"{field}.Url", string.Format(Texts.ValidLinkOfButton, i + 1), buttons[i].Url, MaxButtonUrl);
             }
         }
     }

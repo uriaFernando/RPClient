@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using RPClient.Core;
 using RPClient.Core.Live;
 
 namespace RPClient.App.Controls;
@@ -61,6 +62,8 @@ public sealed class Field : Control
         base.OnApplyTemplate();
         _input = (TextBox)GetTemplateChild(InputPart);
         var insert = (Button)GetTemplateChild(InsertPart);
+        // En el estilo se quedaría con el idioma de la primera vez que se usó.
+        insert.Content = Texts.InsertLive;
         insert.Click += (_, _) => Menus.Open(CreateInsertMenu(), insert);
     }
 
@@ -71,7 +74,7 @@ public sealed class Field : Control
         foreach (var token in IsLink ? TextTemplate.LinkTokens : TextTemplate.GetTokens(data.Now))
         {
             var value = TextTemplate.Render(token.Text, data, 24);
-            menu.Items.Add(Menus.Item(token.Label, null, () => Insert(token.Text), value.Length > 0 ? value : "Sin datos ahora", trailingColor: "Muted"));
+            menu.Items.Add(Menus.Item(token.Label, null, () => Insert(token.Text), value.Length > 0 ? value : Texts.NoDataNow, trailingColor: "Muted"));
         }
         return menu;
     }

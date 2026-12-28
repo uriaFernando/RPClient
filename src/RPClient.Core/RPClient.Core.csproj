@@ -2,6 +2,20 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <NeutralLanguage>en</NeutralLanguage>
+    <CoreCompileDependsOn>PrepareResources;$(CoreCompileDependsOn)</CoreCompileDependsOn>
   </PropertyGroup>
+
+  <!-- Los textos de la aplicación. La clase Texts se genera al compilar, así que uno que falte es un error. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Texts.resx">
+      <Generator>MSBuild:Compile</Generator>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>RPClient.Core</StronglyTypedNamespace>
+      <StronglyTypedClassName>Texts</StronglyTypedClassName>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Texts.g.cs</StronglyTypedFileName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
 
 </Project>

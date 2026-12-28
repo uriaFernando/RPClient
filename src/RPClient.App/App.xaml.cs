@@ -1,6 +1,10 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using RPClient.Core;
 using RPClient.App.Controls;
 using RPClient.App.ViewModels;
 using RPClient.Core.Live;
@@ -16,6 +20,8 @@ public partial class App : Application
     private PresenceService? _service;
     private MainViewModel? _model;
     private MainWindow? _window;
+    private Rect? _bounds;
+    private bool _wasMaximized;
     private TrayIcon? _tray;
     private Shortcuts? _shortcuts;
     private DispatcherTimer? _clock;
@@ -44,25 +50,31 @@ public partial class App : Application
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show($"No se han podido abrir tus datos en {AppPaths.Default.Root}.\n\n{error.Message}", "RPClient", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(string.Format(Texts.DataNotOpened, AppPaths.Default.Root) + $"\n\n{error.Message}", "RPClient", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
         }
 
-        _window = new(_model);
-        _window.ExitRequested += Shutdown;
-        _tray = new(_model, _window.ShowAndActivate, Shutdown);
-        _model.AttentionRequired += _window.ShowAndActivate;
-        _instance.ActivationRequested += () => Dispatcher.BeginInvoke(_window.ShowAndActivate);
+        // La ventana no tiene efectos que necesiten la tarjeta gráfica, y su controlador ocupa más memoria que ella.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+        _tray = new(_model, ShowWindow, Shutdown);
+        _model.AttentionRequired += ShowWindow;
+        _model.LanguageChanged += () => Dispatcher.BeginInvoke(() =>
+        {
+            _window?.CloseForReplacement();
+            ShowWindow();
+        });
+        _instance.ActivationRequested += () => Dispatcher.BeginInvoke(ShowWindow);
 
         _shortcuts = new(_model);
         Field.ReadLive = () => _model.Data;
 
-        if (!e.Args.Contains(StartupRegistration.MinimizedArgument)) _window.Show();
+        if (!e.Args.Contains(StartupRegistration.MinimizedArgument)) ShowWindow();
+        else ReleaseMemory();
         _model.ResumeLast();
         // También cuenta con la ventana oculta: las reglas y los datos en vivo siguen funcionando.
         _clock = new() { Interval = TimeSpan.FromSeconds(1) };
-        _clock.Tick += (_, _) => _model.Tick(_window.IsVisible);
+        _clock.Tick += (_, _) => _model.Tick(_window?.IsVisible == true);
         _clock.Start();
     }
 
@@ -78,6 +90,44 @@ public partial class App : Application
         _instance?.Dispose();
         base.OnExit(e);
     }
+
+    /// <summary>La ventana solo existe mientras se ve: en la bandeja no hace falta y ocupa memoria.</summary>
+    private void ShowWindow()
+    {
+        if (_window is null)
+        {
+            _window = new(_model!);
+            if (_bounds is { } bounds)
+                (_window.WindowStartupLocation, _window.Left, _window.Top, _window.Width, _window.Height) = (WindowStartupLocation.Manual, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            if (_wasMaximized) _window.WindowState = WindowState.Maximized;
+            _window.ExitRequested += Shutdown;
+            // Una vez cerrada ya no se sabe dónde estaba.
+            _window.Closing += (_, _) => (_bounds, _wasMaximized) = (_window.RestoreBounds, _window.WindowState == WindowState.Maximized);
+            _window.Closed += (_, _) =>
+            {
+                _window = null;
+                ReleaseMemory();
+            };
+        }
+        MainWindow = _window;
+        _window.ShowAndActivate();
+    }
+
+    /// <summary>Devuelve a Windows lo que se usó para abrir la aplicación o la ventana, cuando ya se ha soltado todo.</summary>
+    private void ReleaseMemory() => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+    {
+        if (_window is not null) return;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        SetProcessWorkingSetSize(GetCurrentProcess(), -1, -1);
+    });
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetProcessWorkingSetSize(IntPtr process, nint minimum, nint maximum);
 
     private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e) =>
         Dispatcher.BeginInvoke(() => Palette.Apply(Resources, Palette.IsSystemDark));

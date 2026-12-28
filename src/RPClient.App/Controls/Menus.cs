@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
+using RPClient.Core;
 using RPClient.Core.Live;
 using RPClient.Windows;
 
@@ -45,9 +46,9 @@ public static class Menus
         var menu = Create(260);
         foreach (var program in Programs.GetWithWindow()) menu.Items.Add(Item(program.Name, null, () => chosen(program)));
         if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Buscar otro…", Glyphs.Browse, () =>
+        menu.Items.Add(Item(Texts.BrowseOther, Glyphs.Browse, () =>
         {
-            var dialog = new OpenFileDialog { Title = "Elegir programa", Filter = "Programas (*.exe)|*.exe" };
+            var dialog = new OpenFileDialog { Title = Texts.ChooseProgram, Filter = $"{Texts.Programs} (*.exe)|*.exe" };
             if (dialog.ShowDialog(Application.Current.MainWindow) == true) chosen(Programs.FromFile(dialog.FileName));
         }));
         return menu;

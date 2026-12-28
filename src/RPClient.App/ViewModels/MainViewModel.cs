@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Windows.Threading;
+using RPClient.Core;
 using RPClient.Core.Live;
 using RPClient.Core.Profiles;
 using RPClient.Core.Storage;
@@ -22,9 +23,9 @@ public sealed class ApplicationViewModel(MainViewModel main, SavedApplication ap
 
     public string Id { get; } = application.ApplicationId;
     public string Name { get => _name; set { if (Set(ref _name, value)) main.SaveApplications(); } }
-    public string RemoveLabel => $"Quitar {Name}";
+    public string RemoveLabel => string.Format(Texts.RemoveNamed, Name);
     public bool CanRemove => !main.Profiles.Any(p => p.ApplicationId.Trim() == Id);
-    public string? InUse => CanRemove ? null : "La usa alguno de tus perfiles.";
+    public string? InUse => CanRemove ? null : Texts.ApplicationInUse;
     public Command Remove => new(() => main.RemoveApplication(this));
     public SavedApplication Value => new(Name, Id);
     public void Refresh() => RaiseAll();
@@ -74,6 +75,7 @@ public sealed class MainViewModel : Observable
 
         var settings = _settingsStore.Load();
         _settings = settings.Settings;
+        Core.Language.Apply(_settings.Language);
         _source.Hidden = [.. _settings.HiddenPrograms.Select(p => p.Process)];
         _source.WebPlayer = MusicPlayer.Find(_settings.WebPlayer);
         _data = _source.Read(LiveNeeds.None);
@@ -87,13 +89,13 @@ public sealed class MainViewModel : Observable
         if (_profiles.Count > 0)
             Open(_profiles.Find(p => p.Id == _settings.LastPublished?.Id) ?? _profiles[0]);
         else if (Applications.Count > 0)
-            AddProfile(new() { Name = "Mi perfil", ApplicationId = Applications[0].Id }, rename: false);
+            AddProfile(new() { Name = Texts.MyProfile, ApplicationId = Applications[0].Id }, rename: false);
         _screen = Applications.Count == 0 ? Screen.Welcome : Screen.Editor;
 
         if (settings.BackupPath is not null)
-            ShowNote($"Los ajustes estaban dañados y se han restablecido. Hay una copia en {settings.BackupPath}", isError: true);
+            ShowNote(string.Format(Texts.SettingsReset, settings.BackupPath), isError: true);
         else if (loaded.Problems.Count > 0)
-            ShowNote($"No se han podido abrir {loaded.Problems.Count} perfiles de {paths.Profiles}", isError: true);
+            ShowNote(string.Format(Texts.ProfilesNotOpened, loaded.Problems.Count, paths.Profiles), isError: true);
 
         service.StatusChanged += status => _post(() => OnStatusChanged(status));
     }
@@ -151,20 +153,20 @@ public sealed class MainViewModel : Observable
         ClearNote();
     }
 
-    public void NewProfile() => AddProfile(new() { Name = UniqueName("Perfil nuevo"), ApplicationId = _editor.Profile.ApplicationId }, rename: true);
+    public void NewProfile() => AddProfile(new() { Name = UniqueName(Texts.NewProfileName), ApplicationId = _editor.Profile.ApplicationId }, rename: true);
     public void NewMusicProfile() => AddProfile(new()
     {
-        Name = UniqueName("Música"),
+        Name = UniqueName(Texts.NewMusicProfileName),
         ApplicationId = _editor.Profile.ApplicationId,
         Type = ActivityType.Listening,
         StatusDisplay = StatusDisplay.Details,
-        Details = "{cancion}",
-        State = "{artista}",
+        Details = TextTemplate.Token("song"),
+        State = TextTemplate.Token("artist"),
         LargeImage = new() { SongCover = true, Url = TextTemplate.LinkTokens[0].Text },
-        SmallImage = new() { PlayerLogo = true, Text = "{reproductor}" },
+        SmallImage = new() { PlayerLogo = true, Text = TextTemplate.Token("player") },
         Timestamps = new() { Mode = TimestampMode.Song },
     }, rename: false);
-    public void DuplicateProfile() => AddProfile(_editor.Profile.Duplicate(UniqueName($"{ProfileName} (copia)")), rename: true);
+    public void DuplicateProfile() => AddProfile(_editor.Profile.Duplicate(UniqueName(string.Format(Texts.CopyOf, ProfileName))), rename: true);
 
     public void DeleteProfile()
     {
@@ -172,7 +174,7 @@ public sealed class MainViewModel : Observable
         var id = _editor.Profile.Id;
         _saveTimer.Stop();
         _unsaved = false;
-        if (!TryIo(() => _profileStore.Delete(id), "No se ha podido eliminar el perfil")) return;
+        if (!TryIo(() => _profileStore.Delete(id), Texts.ProfileDeleteFailed)) return;
         if (_live.Base?.Id == id) Stop();
         if (_settings.LastPublished?.Id == id) SaveSettings(_settings with { LastPublished = null });
         _profiles.RemoveAll(p => p.Id == id);
@@ -189,14 +191,14 @@ public sealed class MainViewModel : Observable
         AddMissingApplications();
         Flush();
         Open(profile);
-        ShowNote($"Se ha importado «{profile.Name}».");
-    }, "No se ha podido importar el perfil");
+        ShowNote(string.Format(Texts.Imported, profile.Name));
+    }, Texts.ImportFailed);
 
     public void ExportProfile(string path) => TryIo(() =>
     {
         _profileStore.Export(_editor.Profile, path);
-        ShowNote($"Se ha exportado «{ProfileName}».");
-    }, "No se ha podido exportar el perfil");
+        ShowNote(string.Format(Texts.Exported, ProfileName));
+    }, Texts.ExportFailed);
 
     public bool IsRenaming { get => _isRenaming; private set => Set(ref _isRenaming, value); }
     public string RenameText { get => _renameText; set => Set(ref _renameText, value); }
@@ -229,35 +231,33 @@ public sealed class MainViewModel : Observable
 
     public string StatusText => _note ?? _status.State switch
     {
-        _ when !IsRunning => "Sin activar",
-        _ when _live.Shown is null => _live.Rule is null ? "En espera: no se muestra nada hasta que se cumpla una regla" : "En pausa por una regla",
-        PresenceState.WaitingForDiscord => "Discord está cerrado. El perfil se activará cuando lo abras.",
-        PresenceState.Rejected => $"Discord ha rechazado el perfil: {_status.Error}",
-        PresenceState.Stopped or PresenceState.Connecting => "Conectando con Discord…",
-        _ when !IsEditingShown => $"Activo{ByRule}: {ShownName}",
-        _ when HasUnpublishedChanges => "Activo, con cambios sin publicar",
-        PresenceState.Connected => "Activo, enviando cambios…",
-        _ => $"Activo en Discord{ByRule}",
+        _ when !IsRunning => Texts.NotActive,
+        _ when _live.Shown is null => _live.Rule is null ? Texts.WaitingForRule : Texts.PausedByRule,
+        PresenceState.WaitingForDiscord => Texts.DiscordNotRunning,
+        PresenceState.Rejected => string.Format(Texts.RejectedReason, _status.Error),
+        PresenceState.Stopped or PresenceState.Connecting => Texts.ConnectingToDiscord,
+        _ when !IsEditingShown => string.Format(_live.Rule is null ? Texts.ActiveOther : Texts.ActiveOtherByRule, ShownName),
+        _ when HasUnpublishedChanges => Texts.ActiveUnpublished,
+        PresenceState.Connected => Texts.ActiveSending,
+        _ => _live.Rule is null ? Texts.ActiveInDiscord : Texts.ActiveInDiscordByRule,
     };
-
-    private string ByRule => _live.Rule is null ? "" : " por una regla";
 
     public StatusTone Tone => _note is not null && _noteIsError || _live.Shown is not null && _status.State == PresenceState.Rejected ? StatusTone.Error
         : IsLive ? StatusTone.Active : StatusTone.Idle;
 
     /// <summary>Texto de la bandeja, que no depende de lo que se esté editando.</summary>
-    public string TrayStatus => !IsRunning ? "Sin activar" : _live.Shown is null ? "En espera" : _status.State switch
+    public string TrayStatus => !IsRunning ? Texts.NotActive : _live.Shown is null ? Texts.Waiting : _status.State switch
     {
-        PresenceState.Published or PresenceState.Connected => "Activo en Discord",
-        PresenceState.Rejected => "Discord ha rechazado el perfil",
-        PresenceState.WaitingForDiscord => "Esperando a Discord",
-        _ => "Conectando…",
+        PresenceState.Published or PresenceState.Connected => Texts.ActiveInDiscord,
+        PresenceState.Rejected => Texts.Rejected,
+        PresenceState.WaitingForDiscord => Texts.WaitingForDiscord,
+        _ => Texts.Connecting,
     };
 
     public bool IsLive => _live.Shown is not null && _status.State is (PresenceState.Published or PresenceState.Connected);
-    public string StopLabel => IsLive || _live.Shown is null || _status.State == PresenceState.Rejected ? "Detener" : "Cancelar";
+    public string StopLabel => IsLive || _live.Shown is null || _status.State == PresenceState.Rejected ? Texts.Stop : Texts.Cancel;
     public bool CanPublish => IsEditingShown ? HasUnpublishedChanges : !(IsRunning && _live.Shown is null && _live.IsWaitedFor(_editor.Profile.Id));
-    public string PublishLabel => !IsRunning ? "Activar" : IsEditingShown ? "Publicar cambios" : "Activar este";
+    public string PublishLabel => !IsRunning ? Texts.Activate : IsEditingShown ? Texts.PublishChanges : Texts.ActivateThis;
     public Command Publish => new(() => PublishCurrent());
     public Command StopCommand => new(Stop);
 
@@ -270,7 +270,7 @@ public sealed class MainViewModel : Observable
         {
             Screen = Screen.Editor;
             _editor.Part = firstError is null ? CardPart.Time : EditorViewModel.PartOf(firstError.Field);
-            ShowNote("Corrige el campo marcado y vuelve a intentarlo.", isError: true);
+            ShowNote(Texts.FixMarkedField, isError: true);
             return false;
         }
         Start(_editor.Profile, byHand);
@@ -367,7 +367,7 @@ public sealed class MainViewModel : Observable
         Raise(nameof(HiddenPrograms));
     }
 
-    public IReadOnlyList<Choice<string>> WebPlayers { get; } = [new("", "Nada"), .. MusicPlayer.All.Select(p => new Choice<string>(p.Name, p.Name))];
+    public IReadOnlyList<Choice<string>> WebPlayers => [new("", Texts.Nothing), .. MusicPlayer.All.Select(p => new Choice<string>(p.Name, p.Name))];
 
     public string WebPlayer
     {
@@ -377,6 +377,28 @@ public sealed class MainViewModel : Observable
             _source.WebPlayer = MusicPlayer.Find(value);
             UpdateSettings(s => s with { WebPlayer = value });
             Raise();
+        }
+    }
+
+    // Cada idioma se escribe en el suyo para que se encuentre aunque no se entienda el resto.
+    public IReadOnlyList<Choice<string>> Languages => [new("", Texts.LanguageSystem), new("en", "English"), new("es", "Español")];
+
+    /// <summary>Hay que volver a crear la ventana, que ya tiene puestos los textos del idioma anterior.</summary>
+    public event Action? LanguageChanged;
+
+    public string Language
+    {
+        get => _settings.Language;
+        set
+        {
+            if (value == _settings.Language) return;
+            Core.Language.Apply(value);
+            UpdateSettings(s => s with { Language = value });
+            ClearNote();
+            _editor?.Revalidate();
+            Automation.Refresh();
+            RaiseAll();
+            LanguageChanged?.Invoke();
         }
     }
 
@@ -391,9 +413,9 @@ public sealed class MainViewModel : Observable
     /// <summary>Resultado de registrar los atajos: Windows rechaza los que ya usa otro programa.</summary>
     public void ReportShortcuts(bool toggleWorks, bool nextWorks)
     {
-        const string taken = "Otro programa ya usa esta combinación. Prueba otra.";
+        var taken = Texts.ShortcutTaken;
         ToggleShortcutError = toggleWorks ? null : taken;
-        NextShortcutError = nextWorks ? null : NextShortcut == ToggleShortcut ? "Es la misma combinación que la de arriba." : taken;
+        NextShortcutError = nextWorks ? null : NextShortcut == ToggleShortcut ? Texts.ShortcutDuplicate : taken;
         Raise(nameof(ToggleShortcutError));
         Raise(nameof(NextShortcutError));
     }
@@ -418,19 +440,19 @@ public sealed class MainViewModel : Observable
         get => _startup.GetState() == StartupState.Enabled;
         set
         {
-            TryIo(() => { if (value) _startup.Enable(); else _startup.Disable(); }, "No se ha podido cambiar el inicio con Windows");
+            TryIo(() => { if (value) _startup.Enable(); else _startup.Disable(); }, Texts.StartupFailed);
             Raise();
             Raise(nameof(StartupHint));
         }
     }
 
     public string? StartupHint => _startup.GetState() == StartupState.BlockedByUser
-        ? "Está desactivado en el Administrador de tareas, en Aplicaciones de arranque. Actívalo allí." : null;
+        ? Texts.StartupBlocked : null;
 
     public bool ConnectOnLaunch { get => _settings.ConnectOnLaunch; set { SaveSettings(_settings with { ConnectOnLaunch = value }); Raise(); } }
     public bool CloseToTray { get => _settings.CloseToTray; set { SaveSettings(_settings with { CloseToTray = value }); Raise(); } }
 
-    public IReadOnlyList<PipeOption> Pipes { get; } = [new("Automático", null), new("El primero", 0), new("El segundo", 1), new("El tercero", 2)];
+    public IReadOnlyList<PipeOption> Pipes => [new(Texts.Automatic, null), new(Texts.FirstPipe, 0), new(Texts.SecondPipe, 1), new(Texts.ThirdPipe, 2)];
 
     public PipeOption Pipe
     {
@@ -456,22 +478,22 @@ public sealed class MainViewModel : Observable
         var id = NewApplicationId.Trim();
         if (!ProfileValidator.IsApplicationId(id))
         {
-            NewApplicationError = "El Application ID tiene entre 17 y 20 cifras.";
+            NewApplicationError = Texts.ApplicationIdLength;
             return;
         }
         if (Applications.Any(a => a.Id == id))
         {
-            NewApplicationError = "Ya has añadido esta aplicación.";
+            NewApplicationError = Texts.ApplicationExists;
             return;
         }
 
         var isFirst = Applications.Count == 0;
-        var application = new ApplicationViewModel(this, new(isFirst ? "Mi aplicación" : $"Aplicación {Applications.Count + 1}", id));
+        var application = new ApplicationViewModel(this, new(isFirst ? Texts.MyApplication : string.Format(Texts.ApplicationNumber, Applications.Count + 1), id));
         Applications.Add(application);
         _ = FillNameAsync(application);
         SaveApplications();
         Raise(nameof(CanCancelWelcome));
-        if (_profiles.Count == 0) AddProfile(new() { Name = "Mi perfil", ApplicationId = id }, rename: false);
+        if (_profiles.Count == 0) AddProfile(new() { Name = Texts.MyProfile, ApplicationId = id }, rename: false);
         if (isFirst) Screen = Screen.Editor; else ShowSettings.Execute(null);
     });
 
@@ -499,7 +521,7 @@ public sealed class MainViewModel : Observable
         _saveTimer.Stop();
         if (!_unsaved) return;
         // Si falla, sigue pendiente y se reintenta con el próximo cambio o al cerrar.
-        _unsaved = !TryIo(() => _profileStore.Save(_editor.Profile), "No se ha podido guardar el perfil");
+        _unsaved = !TryIo(() => _profileStore.Save(_editor.Profile), Texts.ProfileSaveFailed);
     }
 
     private void Open(PresenceProfile profile)
@@ -548,7 +570,7 @@ public sealed class MainViewModel : Observable
         if (missing.Count == 0) return;
         foreach (var id in missing)
         {
-            var application = new ApplicationViewModel(this, new($"Aplicación {Applications.Count + 1}", id));
+            var application = new ApplicationViewModel(this, new(string.Format(Texts.ApplicationNumber, Applications.Count + 1), id));
             Applications.Add(application);
             _ = FillNameAsync(application);
         }
@@ -585,7 +607,7 @@ public sealed class MainViewModel : Observable
     {
         _settings = settings;
         _live.Configure(settings, FindPublishable);
-        TryIo(() => _settingsStore.Save(settings), "No se han podido guardar los ajustes");
+        TryIo(() => _settingsStore.Save(settings), Texts.SettingsSaveFailed);
     }
 
     private bool TryIo(Action action, string failure)

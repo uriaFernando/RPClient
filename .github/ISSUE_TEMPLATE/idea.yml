@@ -1,14 +1,15 @@
-name: Proponer una mejora
-description: Una idea para RPClient
+name: Suggest an improvement
+description: An idea for RPClient
 labels: [enhancement]
 body:
   - type: textarea
     id: need
     attributes:
-      label: Qué te gustaría poder hacer
+      label: What you would like to be able to do
+      description: You can write in English or Spanish.
     validations:
       required: true
   - type: textarea
     id: how
     attributes:
-      label: Cómo lo imaginas (opcional)
+      label: How you imagine it (optional)

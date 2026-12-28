@@ -1,3 +1,4 @@
+using RPClient.Core;
 using RPClient.Core.Profiles;
 
 namespace RPClient.App.ViewModels;
@@ -29,7 +30,7 @@ public static class CardTime
             var elapsed = Clamp(now - from, total);
             return new($"{Format(elapsed)} / {Format(total)}", elapsed / total);
         }
-        if (end is not null) return new($"Quedan {Format(end.Value - now)}");
+        if (end is not null) return new(string.Format(Texts.TimeLeft, Format(end.Value - now)));
         return new(start is null ? null : Format(now - start.Value));
     }
 

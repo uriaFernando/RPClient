@@ -4,113 +4,128 @@
 
 # RPClient
 
-Personaliza tu Rich Presence de Discord desde Windows, sin complicaciones.
+Customize your Discord Rich Presence from Windows, without the hassle.
 
 [![Release](https://github.com/uriaFernando/RPClient/actions/workflows/release.yml/badge.svg)](https://github.com/uriaFernando/RPClient/actions/workflows/release.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=uriaFernando_RPClient&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=uriaFernando_RPClient)
 
-**[Descargar para Windows](https://github.com/uriaFernando/RPClient/releases/latest)**
+**English** · [Español](README.es.md)
+
+**[Download for Windows](https://github.com/uriaFernando/RPClient/releases/latest)**
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-oscuro.png">
-  <img src="docs/images/editor-claro.png" width="820" alt="Editor de RPClient: la tarjeta de Discord a la izquierda y las opciones de la parte elegida a la derecha">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+  <img src="docs/images/editor-light.png" width="820" alt="RPClient editor: the Discord card on the left and the options for the selected part on the right">
 </picture>
 
 </div>
 
-La tarjeta es el editor: ves tu actividad de forma parecida a como saldrá en Discord, pulsas la parte que quieras cambiar y al lado aparecen solo sus opciones.
+The card is the editor: you see your activity much as it will look in Discord, click the part you want to change, and only its options appear next to it.
 
-## Qué puedes personalizar
+## What you can customize
 
-| Parte | Opciones |
+| Part | Options |
 |---|---|
-| **Actividad** | Jugando, Escuchando, Viendo o Compitiendo, y el nombre visible |
-| **Textos** | Detalles y estado, cada uno con un enlace opcional |
-| **Imágenes** | Grande y pequeña, desde el portal de Discord o una URL, con texto al pasar el ratón y enlace |
-| **Tiempo** | Desde que activas el perfil, desde la conexión, la hora actual, lo que dura la canción o entre dos fechas |
-| **Grupo** | Cuántas personas sois y el máximo |
-| **Botones** | Hasta dos, con su texto y su enlace |
-| **Lista de miembros** | Si se muestra el nombre, los detalles o el estado |
+| **Activity** | Playing, Listening, Watching or Competing, and the display name |
+| **Texts** | Details and state, each with an optional link |
+| **Images** | Large and small, from the Discord portal or a URL, with hover text and a link |
+| **Time** | Since you activate the profile, since Discord connects, the current time, the length of the song or between two dates |
+| **Party** | How many people you are, and the maximum |
+| **Buttons** | Up to two, with their text and link |
+| **Member list** | Whether it shows the name, the details or the state |
 
-## Lo que cambia solo
+## What changes on its own
 
-- **Datos en vivo:** pulsa **Insertar dato en vivo** en cualquier texto para añadir la canción, el artista, el programa en uso, la hora, los días que faltan para una fecha o el uso del equipo.
-- **Música:** crea un **Nuevo perfil de música** desde el menú de perfiles y mostrará lo que suene, con su carátula, su progreso, el logo del reproductor y un enlace a la canción.
-- **Imágenes y enlaces en vivo:** cualquier imagen puede cambiar por la carátula o por el logo del reproductor mientras suena música, y los enlaces y botones también admiten datos en vivo. Funciona con los reproductores que aparecen en los controles multimedia de Windows.
-- **Alternativas:** añade varios textos o imágenes a la misma parte y se irán turnando.
-- **Reglas:** en **Automático**, elige qué perfil se muestra cuando abres un programa, suena música, no usas el equipo o es cierta hora. También pueden no mostrar nada, o hacer que tu perfil solo se vea mientras se cumplan.
-
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/automatico-oscuro.png">
-  <img src="docs/images/automatico-claro.png" width="720" alt="Pantalla Automático con tres reglas: sin usar el equipo no se muestra nada, con música se muestra el perfil Música y con OneNote abierto, el perfil Estudiando">
-</picture>
-</div>
-
-## Y además
-
-- **Atajos de teclado** para activar, detener o pasar al siguiente perfil desde cualquier programa.
-- **Perfiles** ilimitados, que puedes duplicar, importar y exportar.
-- **Bandeja del sistema:** activa, detén o cambia de perfil sin abrir la ventana.
-- **Reconexión automática** si Discord se cierra o se reinicia.
-- **Inicio con Windows** opcional, con el último perfil ya activo.
-- **Tema claro u oscuro**, según el de Windows.
+- **Live data:** click **Insert live data** in any text to add the song, the artist, the program in use, the time, the days left until a date or your PC's usage.
+- **Music:** create a **New music profile** from the profile menu to show what's playing, with its cover, its progress, the player's logo and a link to the song. It works with any player that appears in the Windows media controls.
+- **Live images and links:** any image can turn into the cover or the player's logo while music plays, and links and buttons accept live data too.
+- **Alternatives:** add several texts or images to the same part and they take turns.
+- **Rules:** in **Automatic**, choose which profile is shown when you open a program, play music, step away from the PC or reach a certain time. Rules can also show nothing, or show your profile only while they apply.
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bandeja-oscuro.png">
-  <img src="docs/images/bandeja-claro.png" width="260" alt="Menú de la bandeja con el interruptor de la presencia y los perfiles">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/automatic-dark.png">
+  <img src="docs/images/automatic-light.png" width="720" alt="Automatic screen with three rules: nothing is shown when away from the PC, the Music profile when music plays, and the Studying profile when OneNote is open">
 </picture>
 </div>
 
-## Empezar
+## And also
 
-Necesitas Windows de 64 bits y la aplicación de escritorio de Discord abierta. RPClient se desarrolla y prueba en Windows 11; en Windows 10 no está probado.
+- **Keyboard shortcuts** to activate, stop or switch to the next profile from any program.
+- Unlimited **profiles** that you can duplicate, import and export.
+- **System tray:** activate, stop or change profile without opening the window.
+- **Automatic reconnection** if Discord closes or restarts.
+- Optional **start with Windows**, with your last profile already active.
+- **Light or dark theme**, following Windows.
+- **In English and Spanish**, following Windows or your choice in Settings.
 
-1. Descarga **RPClient.exe** de la [última release](https://github.com/uriaFernando/RPClient/releases/latest) y guárdalo donde quieras tenerlo. No necesita instalación ni .NET.
-2. Crea una aplicación en el [Developer Portal de Discord](https://discord.com/developers/applications). Su nombre será el que se muestre por defecto.
-3. Abre RPClient y pega el **Application ID** de tu aplicación.
-4. Rellena la tarjeta y pulsa **Activar**.
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-dark.png">
+  <img src="docs/images/tray-light.png" width="260" alt="Tray menu with the presence switch and the profiles">
+</picture>
+</div>
 
-El Application ID es público. RPClient nunca pide tu contraseña, un token ni el *Client Secret*.
+## Lightweight
+
+| | RPClient-lite.exe | RPClient.exe |
+|---|---|---|
+| **Download** | Under 1 MB | About 59 MB, because it includes .NET |
+| **Needs** | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) | Nothing |
+| **Memory in the tray** | About 9 MB | About 9 MB |
+| **Memory with the window open** | About 40 MB | About 105 MB |
+
+Memory as shown by Task Manager on Windows 11, with an active profile.
+
+## Get started
+
+You need 64-bit Windows and the Discord desktop app open. RPClient is developed and tested on Windows 11; it hasn't been tested on Windows 10.
+
+1. Download **RPClient.exe** from the [latest release](https://github.com/uriaFernando/RPClient/releases/latest) and save it wherever you want to keep it. There is nothing to install. If you already have .NET 10, you can use **RPClient-lite.exe**.
+2. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Its name is what will be shown by default.
+3. Open RPClient and paste your application's **Application ID**.
+4. Fill in the card and click **Activate**.
+
+The Application ID is public. RPClient never asks for your password, a token or the *Client Secret*.
 
 > [!NOTE]
-> El ejecutable no está firmado, así que Windows puede avisar la primera vez que lo abras. Para continuar, pulsa **Más información → Ejecutar de todas formas**.
+> The executable isn't signed, so Windows may warn you the first time you open it. To continue, click **More info → Run anyway**.
 
-**Para actualizar**, sal de RPClient desde la bandeja y sustituye el archivo por el nuevo. Tus perfiles se conservan. Si lo mueves de carpeta, vuelve a activar el inicio con Windows en Ajustes.
+**To update**, exit RPClient from the tray and replace the file with the new one. Your profiles are kept. If you move it to another folder, turn on starting with Windows again in Settings.
 
-## Si algo no se ve
+## If something doesn't show up
 
-| Problema | Qué revisar |
+| Problem | What to check |
 |---|---|
-| No aparece la actividad | En los ajustes de privacidad de Discord, activa la opción de compartir tu actividad. Comprueba también que no estás en invisible. |
-| No ves tus botones | Es posible que Discord no te muestre los tuyos. Los demás sí los ven. |
-| No se ve una imagen del portal | Debe llamarse igual que en **Rich Presence → Art Assets**. Las recién subidas pueden tardar unos minutos. |
-| Una imagen por URL deja de verse | Los enlaces a adjuntos de Discord caducan. Usa otro alojamiento o súbela al portal. |
-| No sale la canción | Comprueba que aparece en los controles multimedia de Windows (junto al volumen) y que el reproductor no está en **Ajustes → Programas que nunca se muestran**. |
-| No reconoce el reproductor | En el navegador se reconoce por el título de la pestaña, así que ábrela una vez mientras suena. Si usas un panel lateral, elige la plataforma en **Ajustes → Música en el navegador**. |
-| El enlace lleva a una búsqueda | En Spotify se enlaza la canción exacta si se encuentra. En las demás plataformas se abre su buscador con la canción. |
-| Al acabar la música sigue mi perfil | En **Automático**, elige «Nada» en **Si no se cumple ninguna**. |
-| No sale la carátula | Discord solo admite imágenes públicas, así que se busca en Deezer. Si la canción no está allí, como pasa con muchos vídeos, se usa la imagen que hayas puesto. |
-| Otra actividad sale por encima | Discord no permite elegir la prioridad. Pone primero «Compitiendo», después «Jugando» y al final «Escuchando» y «Viendo»; si coinciden, va antes la más reciente. Puedes cambiar el tipo en la primera línea de la tarjeta. |
-| Una regla no actúa | La presencia tiene que estar activa. Si has elegido un perfil a mano, se mantiene hasta que cambie la regla que se cumple. |
-| Los cambios tardan | Discord admite 5 cambios cada 20 segundos. RPClient espera y envía el último. |
+| The activity doesn't appear | In Discord's privacy settings, turn on sharing your activity. Also check that you're not invisible. |
+| You don't see your buttons | Discord may not show you your own. Everyone else sees them. |
+| An image from the portal is missing | Its name must match the one in **Rich Presence → Art Assets**. New images can take a few minutes. |
+| An image from a URL stops showing | Links to Discord attachments expire. Use another host or upload it to the portal. |
+| The song doesn't appear | Check that it's in the Windows media controls (next to the volume) and that the player isn't in **Settings → Programs that are never shown**. |
+| The player isn't recognized | In a browser it's recognized by the tab title, so open the tab once while it plays. If you use a side panel, choose the site in **Settings → Music in the browser**. |
+| The link opens a search | On Spotify it links to the exact song when it's found. On other sites it opens their search for the song. |
+| My profile stays after the music ends | In **Automatic**, choose “Nothing” in **If no rule applies, show**. |
+| The cover doesn't appear | Discord only accepts public images, so the cover is looked up on Deezer. If the song isn't there, as with many videos, the image you chose is used. |
+| Another activity appears above | Discord doesn't let you choose the priority. “Competing” goes first, then “Playing”, then “Listening” and “Watching”; in a tie, the most recent goes first. You can change the type in the first line of the card. |
+| A rule does nothing | Your presence has to be active. If you chose a profile by hand, it stays until the rule that applies changes. |
+| Changes take a while | Discord accepts 5 changes every 20 seconds. RPClient waits and sends the last one. |
 
-## Privacidad
+## Privacy
 
-- Sin cuentas, telemetría ni anuncios.
-- Tus perfiles y ajustes se guardan en `%APPDATA%\RPClient`, en archivos JSON.
-- La música, el programa en uso, los programas abiertos y el uso del equipo se leen solo para enseñarlos en la ventana o cuando los usa el perfil o alguna regla. No se guardan, y solo salen de tu equipo si los pones en tu presencia.
-- En **Ajustes → Programas que nunca se muestran** eliges cuáles no deben aparecer nunca como programa en uso ni como origen de la música.
-- La presencia se envía a Discord por su conexión local, dentro de tu equipo.
-- Por Internet solo consulta el nombre y las imágenes públicas de tu aplicación en Discord, y descarga las imágenes por URL que añadas para mostrarlas en la tarjeta.
-- Si usas la carátula, envía a Deezer el título y el artista de la canción. Si suena en Spotify y usas su enlace, los envía también a ListenBrainz, con el álbum. Sin esas opciones no lo hace.
-- Para saber en qué web suena la música, compara el título de la canción con los de las ventanas abiertas. No los guarda ni los envía.
+- No accounts, telemetry or ads.
+- Your profiles and settings are stored in `%APPDATA%\RPClient`, as JSON files.
+- The music, the program in use, the open programs and the PC's usage are read only to show them in the window or when the profile or a rule uses them. They aren't stored, and they only leave your PC if you put them in your presence.
+- In **Settings → Programs that are never shown** you choose which ones must never appear as the program in use or as the source of the music.
+- The presence is sent to Discord through its local connection, inside your PC.
+- Online, RPClient only looks up your application's public name and images on Discord, and downloads the image URLs you add to show them on the card.
+- If you use the cover, it sends the song's title and artist to Deezer. If the song plays on Spotify and you use its link, it also sends them to ListenBrainz, with the album. Without those options it doesn't.
+- To know which site is playing the music, it compares the song's title with the titles of the open windows. It doesn't store or send them.
 
-Lo que pongas en tu presencia es visible para quien pueda ver tu perfil de Discord.
+Whatever you put in your presence is visible to anyone who can see your Discord profile.
 
-## Desarrollo
+## Development
 
-Con el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) en Windows:
+With the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows:
 
 ```powershell
 git clone https://github.com/uriaFernando/RPClient.git
@@ -118,11 +133,11 @@ cd RPClient
 dotnet run --project src/RPClient.App
 ```
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): cómo probar, proponer cambios y publicar versiones.
-- [docs/arquitectura.md](docs/arquitectura.md): cómo está organizado el código y por qué.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to test, translate, propose changes and publish versions.
+- [docs/arquitectura.md](docs/arquitectura.md) (in Spanish): how the code is organized and why.
 
-## Licencia
+## License
 
-[MIT](LICENSE). Inspirado en [Discord-CustomRP](https://github.com/maximmax42/Discord-CustomRP), sin compartir código con él.
+[MIT](LICENSE). Inspired by [Discord-CustomRP](https://github.com/maximmax42/Discord-CustomRP), without sharing any code with it.
 
-RPClient es un proyecto independiente, sin relación con Discord Inc.
+RPClient is an independent project, not affiliated with Discord Inc.

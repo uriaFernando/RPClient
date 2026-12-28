@@ -2,31 +2,37 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>RPClient</AssemblyName>
     <UseWPF>true</UseWPF>
-    <!-- Solo para NotifyIcon: WPF no incluye iconos de bandeja. -->
-    <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyTitle>RPClient</AssemblyTitle>
-    <Description>Personaliza tu Rich Presence de Discord.</Description>
-    <NeutralLanguage>es</NeutralLanguage>
+    <Description>Customize your Discord Rich Presence.</Description>
+    <NeutralLanguage>en</NeutralLanguage>
     <!-- WPF0001: ThemeMode (tema de Windows 11) sigue marcado como experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <!-- Pasa casi todo el tiempo en la bandeja sin hacer nada: importa más ocupar poca memoria que ir más rápido. -->
+  <PropertyGroup>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- La versión ligera usa el .NET instalado: también vale uno más nuevo. -->
+    <RollForward>Major</RollForward>
+    <TieredPGO>false</TieredPGO>
+    <!-- Los mensajes internos de WPF, que no se llegan a ver, vienen en 13 idiomas. -->
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <!-- Solo afectan a «dotnet publish»: un único RPClient.exe. -->
   <PropertyGroup>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Sin .NET dentro no hay casi nada que comprimir, y no está permitido. -->
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
     <Using Include="System.Net.Http" />
   </ItemGroup>

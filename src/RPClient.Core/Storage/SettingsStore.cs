@@ -15,7 +15,7 @@ public sealed class SettingsStore(string path)
             var settings = JsonFile.Read<AppSettings>(path);
             if (settings.Applications.Any(a => a is null) || settings.PipeNumber is < 0 or > 9
                 || settings.Rules.Any(r => r is null) || settings.HiddenPrograms.Any(p => p is null))
-                throw new JsonException("La configuración contiene valores no válidos.");
+                throw new JsonException(Texts.SettingsInvalid);
             return new(settings, null);
         }
         catch (JsonException)

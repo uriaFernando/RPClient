@@ -5,9 +5,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- La versión de Windows da acceso a la música que suena; funciona desde Windows 10 1809. -->
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

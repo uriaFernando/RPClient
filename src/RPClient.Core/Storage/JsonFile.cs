@@ -18,7 +18,7 @@ internal static class JsonFile
 
     public static T Read<T>(string path) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(path), Options)
-        ?? throw new JsonException("El archivo está vacío.");
+        ?? throw new JsonException(Texts.FileEmpty);
 
     /// <summary>Escribe en un temporal y lo intercambia, para no dejar nunca un archivo a medias.</summary>
     public static void Write<T>(string path, T value)

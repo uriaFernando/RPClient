@@ -14,7 +14,6 @@ public sealed partial class SystemMonitor(TimeProvider? time = null) : ILiveSour
     private static readonly TimeSpan UsageInterval = TimeSpan.FromSeconds(15);
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly MusicReader _music = new();
     private readonly PlayerDetector _players = new();
     private Task<Song?> _reading = Task.FromResult<Song?>(null);
     private long? _songAt, _programsAt, _usageAt;
@@ -68,7 +67,7 @@ public sealed partial class SystemMonitor(TimeProvider? time = null) : ILiveSour
         else if (!isRecent || _time.GetElapsedTime(_songSeenAt) > SongGap) _song = null;
         if (!IsDue(ref _songAt, SongInterval)) return;
         var (previous, hidden, web) = (_song, Hidden, WebPlayer);
-        _reading = Task.Run(() => _music.ReadAsync(previous, id => hidden.Any(process => Matches(id, process)),
+        _reading = Task.Run(() => MusicReader.Read(previous, id => hidden.Any(process => Matches(id, process)),
             (id, title) => findPlayer ? _players.Detect(id, title, Programs.GetWindowTitles, web) : null));
     }
 

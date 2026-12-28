@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "dotnet-coverage": {
+      "version": "18.12.0",
+      "commands": ["dotnet-coverage"]
+    },
+    "dotnet-sonarscanner": {
+      "version": "12.2.0",
+      "commands": ["dotnet-sonarscanner"]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="clr-namespace:RPClient.Core;assembly=RPClient.Core"
                     xmlns:c="clr-namespace:RPClient.App.Controls"
                     xmlns:vm="clr-namespace:RPClient.App.ViewModels">
 
@@ -188,7 +189,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,6">
-                            <Button x:Name="Insert" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="8,-4,0,-4" Content="Insertar dato en vivo" Visibility="Collapsed" />
+                            <Button x:Name="Insert" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="8,-4,0,-4" Visibility="Collapsed" />
                             <TextBlock Text="{TemplateBinding Label}" />
                         </DockPanel>
                         <TextBox x:Name="Input" Grid.Row="1" Style="{StaticResource Input}" Tag="{TemplateBinding Placeholder}"

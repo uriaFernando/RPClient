@@ -1,30 +1,30 @@
-name: Informar de un error
-description: Algo no funciona como debería
+name: Report a bug
+description: Something doesn't work as it should
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
-      label: Qué ocurre
-      description: Qué hiciste, qué esperabas y qué pasó. Una captura ayuda.
+      label: What happens
+      description: What you did, what you expected and what happened. A screenshot helps. You can write in English or Spanish.
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Versión de RPClient
-      description: El número de la release que descargaste.
-      placeholder: 1.0.1
+      label: RPClient version
+      description: The number of the release you downloaded, and whether it's RPClient.exe or RPClient-lite.exe.
+      placeholder: 2.1.7, lite
     validations:
       required: true
   - type: input
     id: windows
     attributes:
-      label: Versión de Windows
+      label: Windows version
       placeholder: Windows 11 24H2
   - type: textarea
     id: profile
     attributes:
-      label: Perfil exportado (opcional)
-      description: En «⋯ → Exportar…». Revisa antes que no contenga nada que no quieras compartir.
+      label: Exported profile (optional)
+      description: From “⋯ → Export…”. First check that it contains nothing you don't want to share.
       render: json

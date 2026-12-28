@@ -18,7 +18,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     env:
-      VERSION: ${{ inputs.version || '1.0.0-pr' }}
+      VERSION: ${{ inputs.version || '0.0.0-pr' }}
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
@@ -33,29 +33,37 @@ jobs:
       - name: Pruebas
         run: dotnet test -c Release
 
-      - name: Compilar el ejecutable
-        run: dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish
+      - name: Compilar los ejecutables
+        run: |
+          dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # La versión ligera usa el .NET que ya haya instalado.
+          dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained false -p:Version=$env:VERSION -o lite
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Move-Item lite/RPClient.exe publish/RPClient-lite.exe
 
       - name: Comprobar que arranca
         timeout-minutes: 2
         run: |
-          $exe = Get-Item publish/RPClient.exe
-          if (-not $exe.VersionInfo.ProductVersion.StartsWith($env:VERSION)) { throw "Versión inesperada: $($exe.VersionInfo.ProductVersion)" }
-          $app = Start-Process $exe.FullName -PassThru
-          try {
-            foreach ($second in 1..45) {
-              Start-Sleep -Seconds 1
-              $app.Refresh()
-              if ($app.HasExited) { throw "RPClient se ha cerrado al arrancar (código $($app.ExitCode))." }
-              if ($app.MainWindowTitle -eq 'RPClient') { "Ventana abierta en $second s."; return }
+          foreach ($exe in Get-Item publish/RPClient.exe, publish/RPClient-lite.exe) {
+            if (-not $exe.VersionInfo.ProductVersion.StartsWith($env:VERSION)) { throw "Versión inesperada: $($exe.VersionInfo.ProductVersion)" }
+            $app = Start-Process $exe.FullName -PassThru
+            try {
+              $second = 0
+              while ($app.MainWindowTitle -ne 'RPClient') {
+                if (++$second -gt 45) { throw "$($exe.Name) no ha mostrado su ventana." }
+                Start-Sleep -Seconds 1
+                $app.Refresh()
+                if ($app.HasExited) { throw "$($exe.Name) se ha cerrado al arrancar (código $($app.ExitCode))." }
+              }
+              "$($exe.Name): $([Math]::Round($exe.Length / 1MB, 1)) MB, ventana abierta en $second s."
             }
-            throw 'RPClient no ha mostrado su ventana.'
+            finally { if (-not $app.HasExited) { $app.Kill(); $app.WaitForExit() } }
           }
-          finally { if (-not $app.HasExited) { $app.Kill() } }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: RPClient
-          path: publish/RPClient.exe
+          path: publish/*.exe
           if-no-files-found: error
           retention-days: 7

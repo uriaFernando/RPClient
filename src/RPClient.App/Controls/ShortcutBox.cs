@@ -2,13 +2,15 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
+using RPClient.Core;
+
 namespace RPClient.App.Controls;
 
 /// <summary>Una combinación de teclas, guardada como <c>Control+Alt+P</c>.</summary>
 public sealed record Shortcut(ModifierKeys Modifiers, Key Key)
 {
-    private static readonly (ModifierKeys Modifier, string Name)[] Names =
-        [(ModifierKeys.Control, "Ctrl"), (ModifierKeys.Alt, "Alt"), (ModifierKeys.Shift, "Mayús"), (ModifierKeys.Windows, "Win")];
+    private static (ModifierKeys Modifier, string Name)[] Names =>
+        [(ModifierKeys.Control, "Ctrl"), (ModifierKeys.Alt, "Alt"), (ModifierKeys.Shift, Texts.KeyShift), (ModifierKeys.Windows, "Win")];
 
     /// <summary>Mayús sola no basta: impediría escribir esa mayúscula en cualquier programa.</summary>
     public bool IsValid => (Modifiers & ~ModifierKeys.Shift) != 0
@@ -35,16 +37,16 @@ public sealed record Shortcut(ModifierKeys Modifiers, Key Key)
     {
         >= Key.D0 and <= Key.D9 => (Key - Key.D0).ToString(),
         >= Key.NumPad0 and <= Key.NumPad9 => $"Num {Key - Key.NumPad0}",
-        Key.Space => "Espacio",
+        Key.Space => Texts.KeySpace,
         Key.Insert => "Insert",
-        Key.PageUp => "Re Pág",
-        Key.PageDown => "Av Pág",
-        Key.Home => "Inicio",
-        Key.End => "Fin",
-        Key.Left => "Izquierda",
-        Key.Right => "Derecha",
-        Key.Up => "Arriba",
-        Key.Down => "Abajo",
+        Key.PageUp => Texts.KeyPageUp,
+        Key.PageDown => Texts.KeyPageDown,
+        Key.Home => Texts.KeyHome,
+        Key.End => Texts.KeyEnd,
+        Key.Left => Texts.KeyLeft,
+        Key.Right => Texts.KeyRight,
+        Key.Up => Texts.KeyUp,
+        Key.Down => Texts.KeyDown,
         _ => Key.ToString(),
     };
 }

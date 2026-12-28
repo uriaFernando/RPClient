@@ -1,23 +1,24 @@
 <UserControl x:Class="RPClient.App.Views.WelcomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="clr-namespace:RPClient.Core;assembly=RPClient.Core"
              xmlns:c="clr-namespace:RPClient.App.Controls">
     <Border Background="{DynamicResource Stage}">
         <StackPanel Width="440" VerticalAlignment="Center">
-            <TextBlock Text="Conecta tu aplicación de Discord" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,28" AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="{x:Static t:Texts.WelcomeTitle}" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,28" AutomationProperties.HeadingLevel="Level1" />
             <DockPanel Margin="0,0,0,24">
                 <TextBlock DockPanel.Dock="Left" Width="28" Text="1." />
                 <StackPanel>
-                    <TextBlock TextWrapping="Wrap" Text="Crea una aplicación en el portal de Discord. Su nombre será el que se muestre por defecto." />
-                    <Button Style="{StaticResource Outlined}" Margin="0,10,0,0" HorizontalAlignment="Left" Content="Abrir el portal" Click="OnOpenPortal" />
+                    <TextBlock TextWrapping="Wrap" Text="{x:Static t:Texts.WelcomeCreate}" />
+                    <Button Style="{StaticResource Outlined}" Margin="0,10,0,0" HorizontalAlignment="Left" Content="{x:Static t:Texts.OpenPortal}" Click="OnOpenPortal" />
                 </StackPanel>
             </DockPanel>
             <DockPanel>
                 <TextBlock DockPanel.Dock="Left" Width="28" Text="2." />
-                <c:Field Label="Copia su Application ID y pégalo aquí." Placeholder="123456789012345678" Text="{Binding NewApplicationId}" Error="{Binding NewApplicationError}"
-                         Hint="Es público. No necesitas contraseña ni token." />
+                <c:Field Label="{x:Static t:Texts.ApplicationIdLabel}" Placeholder="123456789012345678" Text="{Binding NewApplicationId}" Error="{Binding NewApplicationError}"
+                         Hint="{x:Static t:Texts.ApplicationIdHint}" />
             </DockPanel>
-            <Button Style="{StaticResource Primary}" Margin="0,10,0,0" HorizontalAlignment="Left" Content="Continuar" Command="{Binding AddApplication}" IsDefault="True" />
+            <Button Style="{StaticResource Primary}" Margin="0,10,0,0" HorizontalAlignment="Left" Content="{x:Static t:Texts.Continue}" Command="{Binding AddApplication}" IsDefault="True" />
         </StackPanel>
     </Border>
 </UserControl>

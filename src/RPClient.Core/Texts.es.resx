@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Activate" xml:space="preserve"><value>Activar</value></data>
+  <data name="ActivateThis" xml:space="preserve"><value>Activar este</value></data>
+  <data name="Active" xml:space="preserve"><value>Activo</value></data>
+  <data name="ActiveInDiscord" xml:space="preserve"><value>Activo en Discord</value></data>
+  <data name="ActiveInDiscordByRule" xml:space="preserve"><value>Activo en Discord por una regla</value></data>
+  <data name="ActiveOther" xml:space="preserve"><value>Activo: {0}</value></data>
+  <data name="ActiveOtherByRule" xml:space="preserve"><value>Activo por una regla: {0}</value></data>
+  <data name="ActiveSending" xml:space="preserve"><value>Activo, enviando cambios…</value></data>
+  <data name="ActiveUnpublished" xml:space="preserve"><value>Activo, con cambios sin publicar</value></data>
+  <data name="ActivityType" xml:space="preserve"><value>Tipo de actividad</value></data>
+  <data name="AddAnotherButton" xml:space="preserve"><value>Añadir otro botón</value></data>
+  <data name="AddAnotherImage" xml:space="preserve"><value>Añadir otra imagen</value></data>
+  <data name="AddAnotherText" xml:space="preserve"><value>Añadir otro texto</value></data>
+  <data name="AddApplication" xml:space="preserve"><value>Añadir aplicación</value></data>
+  <data name="AddButton" xml:space="preserve"><value>Añadir botón</value></data>
+  <data name="AddDetails" xml:space="preserve"><value>Añadir detalles</value></data>
+  <data name="AddHoverText" xml:space="preserve"><value>Añadir texto al pasar el ratón</value></data>
+  <data name="AddImage" xml:space="preserve"><value>Añadir imagen</value></data>
+  <data name="AddLink" xml:space="preserve"><value>Añadir enlace</value></data>
+  <data name="AddProgram" xml:space="preserve"><value>Añadir programa</value></data>
+  <data name="AddRule" xml:space="preserve"><value>Añadir regla</value></data>
+  <data name="AddState" xml:space="preserve"><value>Añadir estado</value></data>
+  <data name="ApplicationExists" xml:space="preserve"><value>Ya has añadido esta aplicación.</value></data>
+  <data name="ApplicationIdHint" xml:space="preserve"><value>Es público. No necesitas contraseña ni token.</value></data>
+  <data name="ApplicationIdLabel" xml:space="preserve"><value>Copia su Application ID y pégalo aquí.</value></data>
+  <data name="ApplicationIdLength" xml:space="preserve"><value>El Application ID tiene entre 17 y 20 cifras.</value></data>
+  <data name="ApplicationInUse" xml:space="preserve"><value>La usa alguno de tus perfiles.</value></data>
+  <data name="ApplicationName" xml:space="preserve"><value>Nombre de la aplicación</value></data>
+  <data name="ApplicationNumber" xml:space="preserve"><value>Aplicación {0}</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Automático</value></data>
+  <data name="AutomationExplained" xml:space="preserve"><value>Con la presencia activa, muestra el perfil de la primera regla que se cumpla.</value></data>
+  <data name="AutomationSwitch" xml:space="preserve"><value>Cambiar de perfil automáticamente</value></data>
+  <data name="BackToEditor" xml:space="preserve"><value>Volver al editor</value></data>
+  <data name="BackToSettings" xml:space="preserve"><value>Volver a los ajustes</value></data>
+  <data name="BrowseOther" xml:space="preserve"><value>Buscar otro…</value></data>
+  <data name="BrowserMusic" xml:space="preserve"><value>Música en el navegador</value></data>
+  <data name="BrowserMusicHint" xml:space="preserve"><value>La plataforma se reconoce por el título de la pestaña. Si suena en segundo plano o en un panel lateral, puede no saberse.</value></data>
+  <data name="BrowserPlayer" xml:space="preserve"><value>Si no se reconoce, suponer que es</value></data>
+  <data name="BrowserPlayerName" xml:space="preserve"><value>Plataforma que se supone si no se reconoce</value></data>
+  <data name="ButtonNumber" xml:space="preserve"><value>Botón {0}</value></data>
+  <data name="ButtonsHint" xml:space="preserve"><value>Es posible que tú no veas tus propios botones en Discord. Los demás sí.</value></data>
+  <data name="ButtonWithoutText" xml:space="preserve"><value>Botón sin texto</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="CardHint" xml:space="preserve"><value>Pulsa cualquier parte para cambiarla.</value></data>
+  <data name="ChangeEvery" xml:space="preserve"><value>Cambiar cada</value></data>
+  <data name="ChangeEveryName" xml:space="preserve"><value>Cada cuánto se cambia</value></data>
+  <data name="ChooseProgram" xml:space="preserve"><value>Elegir programa</value></data>
+  <data name="Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="CloseToTray" xml:space="preserve"><value>Seguir en la bandeja al cerrar la ventana</value></data>
+  <data name="Competing" xml:space="preserve"><value>Compitiendo</value></data>
+  <data name="CompetingIn" xml:space="preserve"><value>Compitiendo en</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Conectando…</value></data>
+  <data name="ConnectingToDiscord" xml:space="preserve"><value>Conectando con Discord…</value></data>
+  <data name="ConnectOnLaunch" xml:space="preserve"><value>Activar el último perfil al abrir</value></data>
+  <data name="Continue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="CopyOf" xml:space="preserve"><value>{0} (copia)</value></data>
+  <data name="DataNotOpened" xml:space="preserve"><value>No se han podido abrir tus datos en {0}.</value></data>
+  <data name="Days" xml:space="preserve"><value>Días</value></data>
+  <data name="DaysEvery" xml:space="preserve"><value>Todos los días</value></data>
+  <data name="DaysWeekdays" xml:space="preserve"><value>Lunes a viernes</value></data>
+  <data name="DaysWeekend" xml:space="preserve"><value>Fin de semana</value></data>
+  <data name="Delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="DeleteQuestion" xml:space="preserve"><value>¿Eliminar el perfil «{0}»? No se puede deshacer.</value></data>
+  <data name="Details" xml:space="preserve"><value>Detalles</value></data>
+  <data name="DetailsPlaceholder" xml:space="preserve"><value>Qué estás haciendo</value></data>
+  <data name="DiscordApplication" xml:space="preserve"><value>Aplicación de Discord</value></data>
+  <data name="DiscordApplications" xml:space="preserve"><value>Aplicaciones de Discord</value></data>
+  <data name="DiscordClosed" xml:space="preserve"><value>Discord ha cerrado la conexión.</value></data>
+  <data name="DiscordLost" xml:space="preserve"><value>Se ha perdido la conexión con Discord.</value></data>
+  <data name="DiscordNotFound" xml:space="preserve"><value>No se encuentra Discord. Comprueba que la aplicación de escritorio está abierta.</value></data>
+  <data name="DiscordNotRunning" xml:space="preserve"><value>Discord está cerrado. El perfil se activará cuando lo abras.</value></data>
+  <data name="DiscordTimeout" xml:space="preserve"><value>Discord no ha respondido a tiempo.</value></data>
+  <data name="DiscordUnknownApplication" xml:space="preserve"><value>Discord no reconoce este Application ID.</value></data>
+  <data name="DiscordUnknownError" xml:space="preserve"><value>Error desconocido de Discord.</value></data>
+  <data name="DisplayName" xml:space="preserve"><value>Nombre visible</value></data>
+  <data name="DisplayNameHint" xml:space="preserve"><value>Si lo dejas vacío, se usa el de tu aplicación.</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Duplicar</value></data>
+  <data name="EditActivity" xml:space="preserve"><value>Editar la actividad</value></data>
+  <data name="EditButtons" xml:space="preserve"><value>Editar los botones</value></data>
+  <data name="EditDetails" xml:space="preserve"><value>Editar los detalles</value></data>
+  <data name="EditLargeImage" xml:space="preserve"><value>Editar la imagen grande</value></data>
+  <data name="EditMemberList" xml:space="preserve"><value>Editar la lista de miembros</value></data>
+  <data name="EditSmallImage" xml:space="preserve"><value>Editar la imagen pequeña</value></data>
+  <data name="EditState" xml:space="preserve"><value>Editar el estado</value></data>
+  <data name="EditTime" xml:space="preserve"><value>Editar el tiempo</value></data>
+  <data name="End" xml:space="preserve"><value>Fin</value></data>
+  <data name="EndDate" xml:space="preserve"><value>Fecha de fin</value></data>
+  <data name="EndTime" xml:space="preserve"><value>Hora de fin</value></data>
+  <data name="Export" xml:space="preserve"><value>Exportar…</value></data>
+  <data name="Exported" xml:space="preserve"><value>Se ha exportado «{0}».</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>No se ha podido exportar el perfil</value></data>
+  <data name="ExportProfile" xml:space="preserve"><value>Exportar perfil</value></data>
+  <data name="FileEmpty" xml:space="preserve"><value>El archivo está vacío.</value></data>
+  <data name="FileNameMismatch" xml:space="preserve"><value>El nombre del archivo no coincide con su perfil. Usa Importar para añadirlo.</value></data>
+  <data name="FirstPipe" xml:space="preserve"><value>El primero</value></data>
+  <data name="FixMarkedField" xml:space="preserve"><value>Corrige el campo marcado y vuelve a intentarlo.</value></data>
+  <data name="HiddenPrograms" xml:space="preserve"><value>Programas que nunca se muestran</value></data>
+  <data name="HiddenProgramsHint" xml:space="preserve"><value>No aparecerán como programa en uso ni se leerá la música que suene en ellos.</value></data>
+  <data name="HoverText" xml:space="preserve"><value>Texto al pasar el ratón</value></data>
+  <data name="Image" xml:space="preserve"><value>Imagen</value></data>
+  <data name="ImageHint" xml:space="preserve"><value>El nombre de una imagen de tu aplicación o una URL pública.</value></data>
+  <data name="ImageIfNoCover" xml:space="preserve"><value>Imagen si no hay carátula</value></data>
+  <data name="ImageIfNoLogo" xml:space="preserve"><value>Imagen si no hay logo</value></data>
+  <data name="ImagePlaceholder" xml:space="preserve"><value>logo o https://</value></data>
+  <data name="Import" xml:space="preserve"><value>Importar…</value></data>
+  <data name="Imported" xml:space="preserve"><value>Se ha importado «{0}».</value></data>
+  <data name="ImportFailed" xml:space="preserve"><value>No se ha podido importar el perfil</value></data>
+  <data name="ImportProfile" xml:space="preserve"><value>Importar perfil</value></data>
+  <data name="InsertLive" xml:space="preserve"><value>Insertar dato en vivo</value></data>
+  <data name="KeyDown" xml:space="preserve"><value>Abajo</value></data>
+  <data name="KeyEnd" xml:space="preserve"><value>Fin</value></data>
+  <data name="KeyHome" xml:space="preserve"><value>Inicio</value></data>
+  <data name="KeyLeft" xml:space="preserve"><value>Izquierda</value></data>
+  <data name="KeyPageDown" xml:space="preserve"><value>Av Pág</value></data>
+  <data name="KeyPageUp" xml:space="preserve"><value>Re Pág</value></data>
+  <data name="KeyRight" xml:space="preserve"><value>Derecha</value></data>
+  <data name="KeyShift" xml:space="preserve"><value>Mayús</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Espacio</value></data>
+  <data name="KeyUp" xml:space="preserve"><value>Arriba</value></data>
+  <data name="Language" xml:space="preserve"><value>Idioma (Language)</value></data>
+  <data name="LanguageName" xml:space="preserve"><value>Idioma de la aplicación</value></data>
+  <data name="LanguageSystem" xml:space="preserve"><value>El de Windows</value></data>
+  <data name="LargeImage" xml:space="preserve"><value>Imagen grande</value></data>
+  <data name="Link" xml:space="preserve"><value>Enlace</value></data>
+  <data name="LinkLabel" xml:space="preserve"><value>Enlace al pulsarlo</value></data>
+  <data name="Listening" xml:space="preserve"><value>Escuchando</value></data>
+  <data name="ListeningTo" xml:space="preserve"><value>Escuchando</value></data>
+  <data name="LiveCoverHint" xml:space="preserve"><value>Se busca en Deezer con el título y el artista.</value></data>
+  <data name="LiveLogoHint" xml:space="preserve"><value>Reconoce Spotify, YouTube Music, YouTube, Apple Music, Deezer, SoundCloud y Amazon Music.</value></data>
+  <data name="Maximize" xml:space="preserve"><value>Maximizar</value></data>
+  <data name="MemberList" xml:space="preserve"><value>Lista de miembros</value></data>
+  <data name="MemberListDetails" xml:space="preserve"><value>Los detalles</value></data>
+  <data name="MemberListName" xml:space="preserve"><value>El nombre</value></data>
+  <data name="MemberListState" xml:space="preserve"><value>El estado</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Minimizar</value></data>
+  <data name="Minute" xml:space="preserve"><value>1 minuto</value></data>
+  <data name="Minutes" xml:space="preserve"><value>{0} minutos</value></data>
+  <data name="MinutesIdle" xml:space="preserve"><value>Minutos sin usar el equipo</value></data>
+  <data name="MoreActions" xml:space="preserve"><value>Más acciones</value></data>
+  <data name="MoreInformation" xml:space="preserve"><value>Más información</value></data>
+  <data name="MultipleAccounts" xml:space="preserve"><value>Varias cuentas</value></data>
+  <data name="MultipleDiscord" xml:space="preserve"><value>Discord que se usa si tienes varios abiertos</value></data>
+  <data name="MyApplication" xml:space="preserve"><value>Mi aplicación</value></data>
+  <data name="MyProfile" xml:space="preserve"><value>Mi perfil</value></data>
+  <data name="NewMusicProfile" xml:space="preserve"><value>Nuevo perfil de música</value></data>
+  <data name="NewMusicProfileName" xml:space="preserve"><value>Música</value></data>
+  <data name="NewProfile" xml:space="preserve"><value>Nuevo perfil</value></data>
+  <data name="NewProfileName" xml:space="preserve"><value>Perfil nuevo</value></data>
+  <data name="NoCover" xml:space="preserve"><value>Sin carátula</value></data>
+  <data name="NoDataNow" xml:space="preserve"><value>Sin datos ahora</value></data>
+  <data name="NoLogo" xml:space="preserve"><value>Sin logo</value></data>
+  <data name="NoShortcut" xml:space="preserve"><value>Sin atajo</value></data>
+  <data name="NotActive" xml:space="preserve"><value>Sin activar</value></data>
+  <data name="Nothing" xml:space="preserve"><value>Nada</value></data>
+  <data name="Of" xml:space="preserve"><value>de</value></data>
+  <data name="OpenAndClose" xml:space="preserve"><value>Al abrir y cerrar</value></data>
+  <data name="OpenPortal" xml:space="preserve"><value>Abrir el portal</value></data>
+  <data name="OpenRPClient" xml:space="preserve"><value>Abrir RPClient</value></data>
+  <data name="OtherwiseHint" xml:space="preserve"><value>Con «Nada», Discord vuelve a mostrar tu actividad normal, por ejemplo al acabar la música.</value></data>
+  <data name="OtherwiseMine" xml:space="preserve"><value>El perfil que activé</value></data>
+  <data name="OtherwiseName" xml:space="preserve"><value>Qué se muestra si no se cumple ninguna regla</value></data>
+  <data name="OtherwiseShow" xml:space="preserve"><value>Si no se cumple ninguna, mostrar</value></data>
+  <data name="PartActivity" xml:space="preserve"><value>Actividad</value></data>
+  <data name="PartButtons" xml:space="preserve"><value>Botones</value></data>
+  <data name="PartState" xml:space="preserve"><value>Estado</value></data>
+  <data name="PartTime" xml:space="preserve"><value>Tiempo</value></data>
+  <data name="PartyCount" xml:space="preserve"><value>({0} de {1})</value></data>
+  <data name="PartyMax" xml:space="preserve"><value>Tamaño máximo del grupo</value></data>
+  <data name="PartySize" xml:space="preserve"><value>Personas en el grupo</value></data>
+  <data name="PausedByRule" xml:space="preserve"><value>En pausa por una regla</value></data>
+  <data name="Playing" xml:space="preserve"><value>Jugando</value></data>
+  <data name="PlayingGame" xml:space="preserve"><value>Jugando a</value></data>
+  <data name="PresenceStopped" xml:space="preserve"><value>La presencia está detenida, así que las reglas no actúan.</value></data>
+  <data name="ProfileColon" xml:space="preserve"><value>Perfil: {0}</value></data>
+  <data name="ProfileDeleteFailed" xml:space="preserve"><value>No se ha podido eliminar el perfil</value></data>
+  <data name="ProfileEmptyAlternative" xml:space="preserve"><value>El perfil contiene una alternativa vacía.</value></data>
+  <data name="ProfileEmptyButton" xml:space="preserve"><value>El perfil contiene un botón vacío.</value></data>
+  <data name="ProfileFileType" xml:space="preserve"><value>Perfil de RPClient</value></data>
+  <data name="ProfileHasErrors" xml:space="preserve"><value>Este perfil tiene errores. Corrígelo para que se pueda mostrar.</value></data>
+  <data name="ProfileName" xml:space="preserve"><value>Nombre del perfil</value></data>
+  <data name="ProfileSaveFailed" xml:space="preserve"><value>No se ha podido guardar el perfil</value></data>
+  <data name="ProfilesNotOpened" xml:space="preserve"><value>No se han podido abrir {0} perfiles de {1}</value></data>
+  <data name="ProfileVersion" xml:space="preserve"><value>Versión de perfil no compatible: {0}.</value></data>
+  <data name="ProgramColon" xml:space="preserve"><value>Programa: {0}</value></data>
+  <data name="Programs" xml:space="preserve"><value>Programas</value></data>
+  <data name="Progress" xml:space="preserve"><value>Progreso</value></data>
+  <data name="PublishChanges" xml:space="preserve"><value>Publicar cambios</value></data>
+  <data name="Quit" xml:space="preserve"><value>Salir</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Discord ha rechazado el perfil</value></data>
+  <data name="RejectedReason" xml:space="preserve"><value>Discord ha rechazado el perfil: {0}</value></data>
+  <data name="Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="RemoveButton" xml:space="preserve"><value>Quitar el botón {0}</value></data>
+  <data name="RemoveLink" xml:space="preserve"><value>Quitar enlace</value></data>
+  <data name="RemoveNamed" xml:space="preserve"><value>Quitar {0}</value></data>
+  <data name="RemoveRule" xml:space="preserve"><value>Quitar la regla</value></data>
+  <data name="RemoveText" xml:space="preserve"><value>Quitar texto</value></data>
+  <data name="Rename" xml:space="preserve"><value>Cambiar nombre</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restaurar</value></data>
+  <data name="RuleAnd" xml:space="preserve"><value>a</value></data>
+  <data name="RuleFor" xml:space="preserve"><value>durante</value></data>
+  <data name="RuleFrom" xml:space="preserve"><value>de</value></data>
+  <data name="RuleIdle" xml:space="preserve"><value>no uso el equipo</value></data>
+  <data name="RuleIdleProblem" xml:space="preserve"><value>Escribe los minutos con un número, a partir de 1.</value></data>
+  <data name="RuleMinutes" xml:space="preserve"><value>minutos</value></data>
+  <data name="RuleMusic" xml:space="preserve"><value>suena música</value></data>
+  <data name="RuleProgram" xml:space="preserve"><value>tengo abierto</value></data>
+  <data name="RuleProgramProblem" xml:space="preserve"><value>Elige qué programa tiene que estar abierto.</value></data>
+  <data name="RuleRaise" xml:space="preserve"><value>Dar más prioridad</value></data>
+  <data name="RuleSchedule" xml:space="preserve"><value>es este horario</value></data>
+  <data name="RuleScheduleProblem" xml:space="preserve"><value>Escribe las horas como 14:30.</value></data>
+  <data name="RuleShow" xml:space="preserve"><value>mostrar</value></data>
+  <data name="RuleShowName" xml:space="preserve"><value>Perfil que se muestra</value></data>
+  <data name="RuleWhen" xml:space="preserve"><value>Cuando</value></data>
+  <data name="RuleWhenName" xml:space="preserve"><value>Cuándo se aplica</value></data>
+  <data name="SecondPipe" xml:space="preserve"><value>El segundo</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0} segundos</value></data>
+  <data name="Settings" xml:space="preserve"><value>Ajustes</value></data>
+  <data name="SettingsInvalid" xml:space="preserve"><value>La configuración contiene valores no válidos.</value></data>
+  <data name="SettingsReset" xml:space="preserve"><value>Los ajustes estaban dañados y se han restablecido. Hay una copia en {0}</value></data>
+  <data name="SettingsSaveFailed" xml:space="preserve"><value>No se han podido guardar los ajustes</value></data>
+  <data name="ShortcutDuplicate" xml:space="preserve"><value>Es la misma combinación que la de arriba.</value></data>
+  <data name="ShortcutNext" xml:space="preserve"><value>Pasar al siguiente perfil</value></data>
+  <data name="ShortcutNextName" xml:space="preserve"><value>Atajo para pasar al siguiente perfil</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>Atajos de teclado</value></data>
+  <data name="ShortcutsHint" xml:space="preserve"><value>Funcionan desde cualquier programa. Pulsa la combinación en el campo; con Supr se quita.</value></data>
+  <data name="ShortcutTaken" xml:space="preserve"><value>Otro programa ya usa esta combinación. Prueba otra.</value></data>
+  <data name="ShortcutToggle" xml:space="preserve"><value>Activar o detener</value></data>
+  <data name="ShortcutToggleName" xml:space="preserve"><value>Atajo para activar o detener</value></data>
+  <data name="ShowParty" xml:space="preserve"><value>Mostrar grupo</value></data>
+  <data name="SmallImage" xml:space="preserve"><value>Imagen pequeña</value></data>
+  <data name="Start" xml:space="preserve"><value>Inicio</value></data>
+  <data name="StartDate" xml:space="preserve"><value>Fecha de inicio</value></data>
+  <data name="StartTime" xml:space="preserve"><value>Hora de inicio</value></data>
+  <data name="StartupBlocked" xml:space="preserve"><value>Está desactivado en el Administrador de tareas, en Aplicaciones de arranque. Actívalo allí.</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>No se ha podido cambiar el inicio con Windows</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Abrir RPClient con Windows, en la bandeja</value></data>
+  <data name="StatePlaceholder" xml:space="preserve"><value>Algo más de contexto</value></data>
+  <data name="Stop" xml:space="preserve"><value>Detener</value></data>
+  <data name="Text" xml:space="preserve"><value>Texto</value></data>
+  <data name="ThirdPipe" xml:space="preserve"><value>El tercero</value></data>
+  <data name="TimeBetween" xml:space="preserve"><value>Entre dos fechas</value></data>
+  <data name="TimeBetweenHint" xml:space="preserve"><value>Con inicio y fin, al escuchar o ver algo aparece una barra de progreso.</value></data>
+  <data name="TimeLeft" xml:space="preserve"><value>Quedan {0}</value></data>
+  <data name="TimeNone" xml:space="preserve"><value>Sin indicar</value></data>
+  <data name="TimeNow" xml:space="preserve"><value>La hora actual</value></data>
+  <data name="TimeProblem" xml:space="preserve"><value>Escribe la hora como 14:30.</value></data>
+  <data name="TimeSinceApplied" xml:space="preserve"><value>Desde que activo el perfil</value></data>
+  <data name="TimeSinceConnected" xml:space="preserve"><value>Desde que se conecta Discord</value></data>
+  <data name="TimeSong" xml:space="preserve"><value>Lo que dura la canción</value></data>
+  <data name="TimeUnset" xml:space="preserve"><value>Tiempo sin indicar</value></data>
+  <data name="TimeWhenMusic" xml:space="preserve"><value>Cuando suene música</value></data>
+  <data name="TokenAlbum" xml:space="preserve"><value>Álbum</value></data>
+  <data name="TokenApp" xml:space="preserve"><value>Programa en uso</value></data>
+  <data name="TokenArtist" xml:space="preserve"><value>Artista</value></data>
+  <data name="TokenCountdown" xml:space="preserve"><value>Días hasta una fecha</value></data>
+  <data name="TokenCpu" xml:space="preserve"><value>Uso del procesador</value></data>
+  <data name="TokenDate" xml:space="preserve"><value>Fecha</value></data>
+  <data name="TokenPlayer" xml:space="preserve"><value>Reproductor</value></data>
+  <data name="TokenRam" xml:space="preserve"><value>Uso de la memoria</value></data>
+  <data name="TokenSong" xml:space="preserve"><value>Canción</value></data>
+  <data name="TokenSongLink" xml:space="preserve"><value>Enlace a la canción</value></data>
+  <data name="TokenTime" xml:space="preserve"><value>Hora</value></data>
+  <data name="TypeBelow" xml:space="preserve"><value>Discord la coloca por debajo de «Jugando» y «Compitiendo».</value></data>
+  <data name="TypeCompeting" xml:space="preserve"><value>Discord la coloca por encima de tus demás actividades.</value></data>
+  <data name="TypePlaying" xml:space="preserve"><value>Discord la coloca por encima de lo que escuchas o ves. De varias «Jugando», solo muestra una.</value></data>
+  <data name="ValidApplicationId" xml:space="preserve"><value>El Application ID debe tener entre 17 y 20 cifras.</value></data>
+  <data name="ValidButtonCount" xml:space="preserve"><value>Discord admite como máximo {0} botones.</value></data>
+  <data name="ValidButtonText" xml:space="preserve"><value>El texto del botón {0} debe tener entre 1 y {1} caracteres.</value></data>
+  <data name="ValidCountdown" xml:space="preserve"><value>Escribe la fecha así: {0}.</value></data>
+  <data name="ValidDatesEpoch" xml:space="preserve"><value>Las fechas deben ser posteriores al 1 de enero de 1970.</value></data>
+  <data name="ValidDatesMissing" xml:space="preserve"><value>Indica una fecha de inicio, de fin o ambas.</value></data>
+  <data name="ValidDatesOrder" xml:space="preserve"><value>La fecha de fin debe ser posterior a la de inicio.</value></data>
+  <data name="ValidDisplayName" xml:space="preserve"><value>El nombre visible admite como máximo {0} caracteres.</value></data>
+  <data name="ValidImageExpires" xml:space="preserve"><value>Los enlaces a adjuntos de Discord caducan; usa otro alojamiento o súbela al portal.</value></data>
+  <data name="ValidImageLength" xml:space="preserve"><value>La imagen {0} admite como máximo {1} caracteres.</value></data>
+  <data name="ValidImageMissing" xml:space="preserve"><value>El texto y el enlace no se verán sin una imagen {0}.</value></data>
+  <data name="ValidImageText" xml:space="preserve"><value>Texto de la imagen {0}</value></data>
+  <data name="ValidImageUrl" xml:space="preserve"><value>La URL de la imagen {0} debe empezar por http:// o https://.</value></data>
+  <data name="ValidLarge" xml:space="preserve"><value>grande</value></data>
+  <data name="ValidLinkComplete" xml:space="preserve"><value>Completa el enlace {0}.</value></data>
+  <data name="ValidLinkLength" xml:space="preserve"><value>El enlace {0} admite como máximo {1} caracteres.</value></data>
+  <data name="ValidLinkNoText" xml:space="preserve"><value>El enlace {0} no se verá porque el texto está vacío.</value></data>
+  <data name="ValidLinkOfButton" xml:space="preserve"><value>del botón {0}</value></data>
+  <data name="ValidLinkOfDetails" xml:space="preserve"><value>de los detalles</value></data>
+  <data name="ValidLinkOfImage" xml:space="preserve"><value>de la imagen {0}</value></data>
+  <data name="ValidLinkOfState" xml:space="preserve"><value>del estado</value></data>
+  <data name="ValidLinkStart" xml:space="preserve"><value>El enlace {0} debe empezar por http:// o https://.</value></data>
+  <data name="ValidLinkWhole" xml:space="preserve"><value>Deja solo {0} en el enlace {1}: ya es una dirección completa.</value></data>
+  <data name="ValidListDetails" xml:space="preserve"><value>La lista de miembros usa los detalles, pero están vacíos.</value></data>
+  <data name="ValidListInvalid" xml:space="preserve"><value>El texto elegido para la lista de miembros no es válido.</value></data>
+  <data name="ValidListState" xml:space="preserve"><value>La lista de miembros usa el estado, pero está vacío.</value></data>
+  <data name="ValidName" xml:space="preserve"><value>El perfil necesita un nombre.</value></data>
+  <data name="ValidPartySize" xml:space="preserve"><value>El grupo necesita al menos 1 persona y un máximo igual o mayor.</value></data>
+  <data name="ValidPartyType" xml:space="preserve"><value>Es posible que Discord solo muestre el grupo con el tipo Jugando.</value></data>
+  <data name="ValidRotation" xml:space="preserve"><value>El cambio debe durar al menos {0} segundos.</value></data>
+  <data name="ValidSmall" xml:space="preserve"><value>pequeña</value></data>
+  <data name="ValidTextLength" xml:space="preserve"><value>{0}: debe tener entre {1} y {2} caracteres.</value></data>
+  <data name="ValidTimeCompeting" xml:space="preserve"><value>Es posible que Discord no muestre el tiempo con el tipo Compitiendo.</value></data>
+  <data name="ValidTimeMode" xml:space="preserve"><value>El modo de tiempo no es válido.</value></data>
+  <data name="ValidTimeSong" xml:space="preserve"><value>Elige «Escuchando» en la actividad para que se vea como una barra de progreso.</value></data>
+  <data name="ValidType" xml:space="preserve"><value>Discord no admite este tipo de actividad.</value></data>
+  <data name="ValidUnknownData" xml:space="preserve"><value>{0} no es un dato conocido y se mostrará tal cual.</value></data>
+  <data name="Waiting" xml:space="preserve"><value>En espera</value></data>
+  <data name="WaitingForDiscord" xml:space="preserve"><value>Esperando a Discord</value></data>
+  <data name="WaitingForRule" xml:space="preserve"><value>En espera: no se muestra nada hasta que se cumpla una regla</value></data>
+  <data name="Watching" xml:space="preserve"><value>Viendo</value></data>
+  <data name="WelcomeCreate" xml:space="preserve"><value>Crea una aplicación en el portal de Discord. Su nombre será el que se muestre por defecto.</value></data>
+  <data name="WelcomeTitle" xml:space="preserve"><value>Conecta tu aplicación de Discord</value></data>
+  <data name="WhileMusic" xml:space="preserve"><value>Mientras suena música, mostrar</value></data>
+  <data name="WhileMusicCover" xml:space="preserve"><value>La carátula</value></data>
+  <data name="WhileMusicLogo" xml:space="preserve"><value>El logo del reproductor</value></data>
+  <data name="WhileMusicName" xml:space="preserve"><value>Qué mostrar mientras suena música</value></data>
+  <data name="WhileMusicSame" xml:space="preserve"><value>La misma imagen</value></data>
+  <data name="YourApplication" xml:space="preserve"><value>Tu aplicación</value></data>
+  <data name="YourName" xml:space="preserve"><value>Tu nombre</value></data>
+</root>
