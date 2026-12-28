@@ -34,6 +34,10 @@ public sealed record AppSettings
 
     /// <summary>Dónde se supone que suena la música del navegador si no se reconoce la página. Vacío = no suponer nada.</summary>
     public string WebPlayer { get; init; } = "";
+    public VideoFilter Videos { get; init; }
+
+    /// <summary>Avisar cuando haya una versión más reciente en GitHub.</summary>
+    public bool CheckForUpdates { get; init; } = true;
 
     /// <summary>Atajos globales, como <c>Control+Alt+P</c>. Vacío = sin atajo.</summary>
     public string ToggleShortcut { get; init; } = "";

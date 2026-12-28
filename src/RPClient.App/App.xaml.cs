@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -46,7 +47,8 @@ public partial class App : Application
         _service = new();
         try
         {
-            _model = new(AppPaths.Default, _service, new SongCatalog(new SystemMonitor(), http), new(Environment.ProcessPath!), action => Dispatcher.BeginInvoke(action), id => portal.GetNameAsync(id));
+            _model = new(AppPaths.Default, _service, new SongCatalog(new SystemMonitor(), http), new(Environment.ProcessPath!), action => Dispatcher.BeginInvoke(action), id => portal.GetNameAsync(id),
+                new(http, typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

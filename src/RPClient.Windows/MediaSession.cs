@@ -14,6 +14,7 @@ internal sealed unsafe partial class MediaSession : IDisposable
     private static readonly Guid AsyncInfo = new("00000036-0000-0000-c000-000000000046");
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
     private const int Playing = 4;
+    private const int Video = 2;
     private static nint s_mta;
 
     private readonly ComObject _session;
@@ -33,6 +34,18 @@ internal sealed unsafe partial class MediaSession : IDisposable
         {
             using var info = _session.GetObject(9);
             return !info.IsNull && info.GetValue<int>(7) == Playing;
+        }
+    }
+
+    /// <summary>El programa dice que es un vídeo. Muchos no lo indican, y los navegadores siempre dicen que es música.</summary>
+    public bool IsVideo
+    {
+        get
+        {
+            using var info = _session.GetObject(9);
+            if (info.IsNull) return false;
+            using var type = info.GetObject(8);
+            return !type.IsNull && type.GetValue<int>(6) == Video;
         }
     }
 

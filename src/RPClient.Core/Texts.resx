@@ -50,6 +50,8 @@
   <data name="CardHint" xml:space="preserve"><value>Click any part to change it.</value></data>
   <data name="ChangeEvery" xml:space="preserve"><value>Change every</value></data>
   <data name="ChangeEveryName" xml:space="preserve"><value>How often it changes</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Let me know when there is a new version</value></data>
+  <data name="CheckForUpdatesHint" xml:space="preserve"><value>You have version {0}. GitHub is checked once a day.</value></data>
   <data name="ChooseProgram" xml:space="preserve"><value>Choose program</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="CloseToTray" xml:space="preserve"><value>Keep running in the tray when the window closes</value></data>
@@ -152,6 +154,8 @@
   <data name="NewMusicProfileName" xml:space="preserve"><value>Music</value></data>
   <data name="NewProfile" xml:space="preserve"><value>New profile</value></data>
   <data name="NewProfileName" xml:space="preserve"><value>New profile</value></data>
+  <data name="NewVersion" xml:space="preserve"><value>New version</value></data>
+  <data name="NewVersionHint" xml:space="preserve"><value>RPClient {0} is available. Open the download page.</value></data>
   <data name="NoCover" xml:space="preserve"><value>No cover</value></data>
   <data name="NoDataNow" xml:space="preserve"><value>No data right now</value></data>
   <data name="NoLogo" xml:space="preserve"><value>No logo</value></data>
@@ -306,6 +310,11 @@
   <data name="ValidTimeSong" xml:space="preserve"><value>Choose “Listening” as the activity to show it as a progress bar.</value></data>
   <data name="ValidType" xml:space="preserve"><value>Discord doesn't support this activity type.</value></data>
   <data name="ValidUnknownData" xml:space="preserve"><value>{0} isn't known live data and will be shown as is.</value></data>
+  <data name="Videos" xml:space="preserve"><value>YouTube and other sites or videos</value></data>
+  <data name="VideosAll" xml:space="preserve"><value>Always show</value></data>
+  <data name="VideosHint" xml:space="preserve"><value>Music sites like YouTube Music or Spotify are always shown. “Only if it's a song” looks up the title and channel on Deezer.</value></data>
+  <data name="VideosNone" xml:space="preserve"><value>Never show</value></data>
+  <data name="VideosSongs" xml:space="preserve"><value>Only if it's a song</value></data>
   <data name="Waiting" xml:space="preserve"><value>Waiting</value></data>
   <data name="WaitingForDiscord" xml:space="preserve"><value>Waiting for Discord</value></data>
   <data name="WaitingForRule" xml:space="preserve"><value>Waiting: nothing is shown until a rule applies</value></data>

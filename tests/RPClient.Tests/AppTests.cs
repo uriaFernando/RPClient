@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using RPClient.App.ViewModels;
+using RPClient.Core;
 using RPClient.Core.Automation;
 using RPClient.Core.Live;
 using RPClient.Core.Profiles;
@@ -39,8 +40,8 @@ public sealed class AppTests : IAsyncLifetime
 
     private readonly FakeLive _live = new();
 
-    private MainViewModel Create(string? discordName = null) =>
-        new(_paths, _service, _live, new(@"C:\RPClient.exe", "RPClient", _registryKey), _posted.Enqueue, _ => Task.FromResult(discordName));
+    private MainViewModel Create(string? discordName = null, UpdateChecker? updates = null) =>
+        new(_paths, _service, _live, new(@"C:\RPClient.exe", "RPClient", _registryKey), _posted.Enqueue, _ => Task.FromResult(discordName), updates);
 
     private MainViewModel CreateReady()
     {
@@ -732,12 +733,46 @@ public sealed class AppTests : IAsyncLifetime
         Assert.Equal("Por la regla", (string?)_discord.NextActivity()!["details"]);
     }
 
+    [Fact]
+    public void El_filtro_de_videos_se_aplica_y_se_guarda()
+    {
+        var model = CreateReady();
+        Assert.Equal(VideoFilter.All, model.Videos);
+        model.Videos = VideoFilter.None;
+        Assert.Equal(VideoFilter.None, _live.Videos);
+        _live.Videos = VideoFilter.All;
+        Assert.Equal(VideoFilter.None, Create().Videos);
+        Assert.Equal(VideoFilter.None, _live.Videos);
+        Assert.Equal(Enum.GetValues<VideoFilter>(), model.VideoFilters.Select(f => f.Value));
+    }
+
+    [Fact]
+    public void Avisa_de_una_version_nueva_salvo_que_se_desactive()
+    {
+        var asked = 0;
+        UpdateChecker Checker() => new(new(new StubHandler(_ => { asked++; return new() { Content = new StringContent("""{"tag_name":"v3.0.0"}""") }; })), "2.1.8");
+        var model = Create(updates: Checker());
+        Assert.Null(model.NewVersion);
+        Assert.Contains("2.1.8", model.UpdatesHint);
+        model.Tick(visible: false);
+        WaitFor(() => model.NewVersion == "3.0.0");
+        Assert.Contains("3.0.0", model.NewVersionHint);
+        model.Tick();
+        Assert.Equal(1, asked);
+
+        model.CheckForUpdates = false;
+        Assert.Null(model.NewVersion);
+        Create(updates: Checker()).Tick();
+        Assert.Equal(1, asked);
+    }
+
     private sealed class FakeLive : ILiveSource
     {
         public LiveData Data { get; set; } = new(DateTimeOffset.Now);
         public IReadOnlyCollection<string> Hidden { get; set; } = [];
         // Como el de verdad, solo entrega lo que se le pide.
         public MusicPlayer? WebPlayer { get; set; }
+        public VideoFilter Videos { get; set; }
         public LiveData Read(LiveNeeds needs)
         {
             Asked = needs;

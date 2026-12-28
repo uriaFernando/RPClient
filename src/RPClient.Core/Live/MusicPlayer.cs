@@ -74,8 +74,7 @@ public sealed class PlayerDetector
     public MusicPlayer? Detect(string appId, string song, Func<IReadOnlyList<string>> getWindows, MusicPlayer? assumed)
     {
         if (MusicPlayer.FromApp(appId) is { } known) return known;
-        var id = MusicPlayer.Compact(appId);
-        if (!Browsers.Any(id.Contains)) return null;
+        if (!IsBrowser(appId)) return null;
 
         var windows = getWindows();
         var found = windows.Select(w => MusicPlayer.FromWindow(w, song)).FirstOrDefault(p => p is not null)
@@ -85,5 +84,20 @@ public sealed class PlayerDetector
         // Solo se ve el título de la pestaña activa; al cambiar de pestaña, vale lo que se vio antes.
         if (!_seen.TryGetValue(appId, out var last)) return assumed;
         return last.Song == song ? last.Player : assumed ?? last.Player;
+    }
+
+    /// <summary>Indica si lo que suena puede no ser música. Los navegadores le dicen a Windows que todo lo es.</summary>
+    /// <param name="isVideo">El programa ha dicho que es un vídeo.</param>
+    public static bool MayBeVideo(string appId, MusicPlayer? player, string album, bool isVideo)
+    {
+        if (player is not null) return player == MusicPlayer.YouTube;
+        // Solo las páginas de música indican el álbum.
+        return isVideo || IsBrowser(appId) && album.Length == 0;
+    }
+
+    private static bool IsBrowser(string appId)
+    {
+        var id = MusicPlayer.Compact(appId);
+        return Browsers.Any(id.Contains);
     }
 }

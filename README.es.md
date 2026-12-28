@@ -91,7 +91,7 @@ El Application ID es público. RPClient nunca pide tu contraseña, un token ni e
 > [!NOTE]
 > El ejecutable no está firmado, así que Windows puede avisar la primera vez que lo abras. Para continuar, pulsa **Más información → Ejecutar de todas formas**.
 
-**Para actualizar**, sal de RPClient desde la bandeja y sustituye el archivo por el nuevo. Tus perfiles se conservan. Si lo mueves de carpeta, vuelve a activar el inicio con Windows en Ajustes.
+**Para actualizar**, pulsa **Nueva versión** arriba en la ventana cuando aparezca, descarga el archivo, sal de RPClient desde la bandeja y sustituye el archivo por el nuevo. Tus perfiles se conservan. Si lo mueves de carpeta, vuelve a activar el inicio con Windows en Ajustes.
 
 ## Si algo no se ve
 
@@ -103,6 +103,8 @@ El Application ID es público. RPClient nunca pide tu contraseña, un token ni e
 | Una imagen por URL deja de verse | Los enlaces a adjuntos de Discord caducan. Usa otro alojamiento o súbela al portal. |
 | No sale la canción | Comprueba que aparece en los controles multimedia de Windows (junto al volumen) y que el reproductor no está en **Ajustes → Programas que nunca se muestran**. |
 | No reconoce el reproductor | En el navegador se reconoce por el título de la pestaña, así que ábrela una vez mientras suena. Si usas un panel lateral, elige la plataforma en **Ajustes → Música en el navegador**. |
+| Salen vídeos como si fueran música | En **Ajustes → Música en el navegador → YouTube y otras páginas o vídeos**, elige «Solo si es una canción» o «No mostrar». |
+| Con ese filtro deja de salir YouTube Music | No se ha reconocido su pestaña. Ábrela una vez mientras suena, o elígela en **Si no se reconoce, suponer que es**. |
 | El enlace lleva a una búsqueda | En Spotify se enlaza la canción exacta si se encuentra. En las demás plataformas se abre su buscador con la canción. |
 | Al acabar la música sigue mi perfil | En **Automático**, elige «Nada» en **Si no se cumple ninguna**. |
 | No sale la carátula | Discord solo admite imágenes públicas, así que se busca en Deezer. Si la canción no está allí, como pasa con muchos vídeos, se usa la imagen que hayas puesto. |
@@ -119,6 +121,8 @@ El Application ID es público. RPClient nunca pide tu contraseña, un token ni e
 - La presencia se envía a Discord por su conexión local, dentro de tu equipo.
 - Por Internet solo consulta el nombre y las imágenes públicas de tu aplicación en Discord, y descarga las imágenes por URL que añadas para mostrarlas en la tarjeta.
 - Si usas la carátula, envía a Deezer el título y el artista de la canción. Si suena en Spotify y usas su enlace, los envía también a ListenBrainz, con el álbum. Sin esas opciones no lo hace.
+- Si eliges «Solo si es una canción» para los vídeos, envía a Deezer su título y su canal para averiguarlo. Viene desactivado.
+- Una vez al día pregunta a GitHub el número de la última versión. No descarga nada, y puedes desactivarlo en **Ajustes**.
 - Para saber en qué web suena la música, compara el título de la canción con los de las ventanas abiertas. No los guarda ni los envía.
 
 Lo que pongas en tu presencia es visible para quien pueda ver tu perfil de Discord.
