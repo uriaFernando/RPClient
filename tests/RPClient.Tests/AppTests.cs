@@ -14,7 +14,7 @@ public sealed class AppTests : IAsyncLifetime
 {
     private readonly AppPaths _paths = new(Path.Combine(Path.GetTempPath(), $"rpclient-{Guid.NewGuid():N}"));
     private readonly string _prefix = FakeDiscord.NewPrefix();
-    private readonly string _registryKey = $@"Software\RPClient.Tests\{Guid.NewGuid():N}";
+    private readonly string _registryKey = $@"Software\RPClient.Tests.{Guid.NewGuid():N}";
     // Hace de hilo de la interfaz: las acciones se ejecutan cuando la prueba espera.
     private readonly ConcurrentQueue<Action> _posted = new();
     private FakeDiscord _discord = null!;
