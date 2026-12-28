@@ -47,10 +47,10 @@ internal sealed unsafe partial class MediaSession : IDisposable
         var sessions = new List<MediaSession>();
         try
         {
-            Add(manager.GetObject(6));
+            Add(sessions, manager.GetObject(6));
             using var list = manager.GetObject(7);
             var count = list.GetValue<uint>(7);
-            for (var i = 0u; i < count; i++) Add(list.GetItem(i));
+            for (var i = 0u; i < count; i++) Add(sessions, list.GetItem(i));
         }
         catch
         {
@@ -59,7 +59,7 @@ internal sealed unsafe partial class MediaSession : IDisposable
         }
         return sessions;
 
-        void Add(ComObject session)
+        static void Add(List<MediaSession> sessions, ComObject session)
         {
             if (!session.IsNull) sessions.Add(new(session));
         }

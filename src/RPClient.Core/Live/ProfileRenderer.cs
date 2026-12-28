@@ -26,9 +26,16 @@ public static class ProfileRenderer
 
         ProfileImage Image(ProfileImage image, string source) => new()
         {
-            Source = (image.SongCover ? data.Cover : image.PlayerLogo ? data.Song?.Player?.Logo : null) ?? source,
+            Source = LiveSource(image) ?? source,
             Text = Text(image.Text),
             Url = Url(image.Url),
+        };
+
+        string? LiveSource(ProfileImage image) => image switch
+        {
+            { SongCover: true } => data.Cover,
+            { PlayerLogo: true } => data.Song?.Player?.Logo,
+            _ => null,
         };
 
         string Url(string url, int max = ProfileValidator.MaxLinkUrl) => TextTemplate.RenderUrl(url, data, max);

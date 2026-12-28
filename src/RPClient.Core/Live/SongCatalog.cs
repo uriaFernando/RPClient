@@ -82,7 +82,7 @@ public sealed partial class SongCatalog : ILiveSource
             var match = tracks.Where(t => Matches(t, song))
                 .OrderByDescending(t => Normalize(Simplify(t.Title!)) == Normalize(title))
                 .ThenByDescending(t => song.Album.Length > 0 && Normalize(t.Album!.Title) == Normalize(song.Album))
-                .ThenBy(t => song.End - song.Start is { } length ? Math.Abs(t.Duration - length.TotalSeconds) > 5 : false).FirstOrDefault();
+                .ThenBy(t => song.End - song.Start is { } length && Math.Abs(t.Duration - length.TotalSeconds) > 5).FirstOrDefault();
             if (match is not null) return new(match.Album!.Cover_big);
         }
         return new(null);

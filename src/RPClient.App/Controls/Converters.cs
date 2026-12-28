@@ -10,7 +10,8 @@ public sealed class IsConverter : IValueConverter
     public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
     {
         var matches = value?.ToString() == (string)parameter;
-        return targetType == typeof(Visibility) ? matches ? Visibility.Visible : Visibility.Collapsed : matches;
+        if (targetType != typeof(Visibility)) return matches;
+        return matches ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // Solo cuenta la opción que se marca; la que se desmarca no cambia nada.

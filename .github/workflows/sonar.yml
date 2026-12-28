@@ -5,8 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: sonar-${{ github.ref }}
@@ -17,6 +16,8 @@ jobs:
     name: Análisis estático
     runs-on: windows-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     env:
       # Los pull requests de Dependabot y de copias del repositorio no reciben los secretos.
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -48,8 +49,21 @@ jobs:
         if: steps.token.outputs.found
         run: |
           dotnet tool restore
+          # Avisos que aquí no se aplican:
+          # 1. Las llamadas directas a Windows necesitan código unsafe.
+          # 2 y 3. El XAML se enlaza con propiedades de instancia, también con las que devuelven una lista fija.
+          # 4. Las direcciones de los servicios son públicas y no cambian.
+          # 5. Al ir a la bandeja se devuelve la memoria a propósito.
+          # App.xaml.cs no cuenta en la cobertura: se comprueba abriendo los ejecutables al compilar.
           dotnet sonarscanner begin -k:uriaFernando_RPClient -o:uriafernando -d:sonar.token="$SONAR_TOKEN" \
-            -d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml -d:sonar.scanner.scanAll=false
+            -d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml -d:sonar.scanner.scanAll=false \
+            -d:sonar.coverage.exclusions=src/RPClient.App/App.xaml.cs \
+            -d:sonar.issue.ignore.multicriteria=1,2,3,4,5 \
+            -d:sonar.issue.ignore.multicriteria.1.ruleKey=csharpsquid:S6640 -d:sonar.issue.ignore.multicriteria.1.resourceKey='src/RPClient.Windows/*.cs' \
+            -d:sonar.issue.ignore.multicriteria.2.ruleKey=csharpsquid:S2325 -d:sonar.issue.ignore.multicriteria.2.resourceKey='src/RPClient.App/ViewModels/*.cs' \
+            -d:sonar.issue.ignore.multicriteria.3.ruleKey=csharpsquid:S2365 -d:sonar.issue.ignore.multicriteria.3.resourceKey='src/RPClient.App/ViewModels/*.cs' \
+            -d:sonar.issue.ignore.multicriteria.4.ruleKey=csharpsquid:S1075 -d:sonar.issue.ignore.multicriteria.4.resourceKey='src/**/*.cs' \
+            -d:sonar.issue.ignore.multicriteria.5.ruleKey=csharpsquid:S1215 -d:sonar.issue.ignore.multicriteria.5.resourceKey=src/RPClient.App/App.xaml.cs
           dotnet build --no-incremental
           dotnet coverage collect "dotnet test --no-build" -f xml -o coverage.xml
           dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"

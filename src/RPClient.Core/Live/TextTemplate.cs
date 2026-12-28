@@ -12,6 +12,7 @@ public static partial class TextTemplate
 {
     private const string Countdown = "days_until";
     private const string SongLink = "song_link";
+    private const string Artist = "artist";
     // «03/04» no significa lo mismo en todas partes, así que las barras solo valen con el nombre en español.
     private const string SpanishDate = "d/M/yyyy";
     private const string AnyDate = "yyyy-M-d";
@@ -21,7 +22,7 @@ public static partial class TextTemplate
     private static readonly Dictionary<string, string> SpanishNames = new()
     {
         ["cancion"] = "song",
-        ["artista"] = "artist",
+        ["artista"] = Artist,
         ["reproductor"] = "player",
         ["enlace_cancion"] = SongLink,
         ["hora"] = "time",
@@ -32,7 +33,7 @@ public static partial class TextTemplate
     private static readonly Dictionary<string, (LiveNeeds Needs, Func<LiveData, string?> Read)> Values = new()
     {
         ["song"] = (LiveNeeds.Song, d => d.Song?.Title),
-        ["artist"] = (LiveNeeds.Song, d => d.Song?.Artist),
+        [Artist] = (LiveNeeds.Song, d => d.Song?.Artist),
         ["album"] = (LiveNeeds.Song, d => d.Song?.Album),
         ["player"] = (LiveNeeds.Song | LiveNeeds.Player, d => d.Song?.Player?.Name),
         [SongLink] = (LiveNeeds.Song | LiveNeeds.Player | LiveNeeds.Link, d => d.SongUrl),
@@ -55,7 +56,7 @@ public static partial class TextTemplate
     public static IReadOnlyList<TokenInfo> GetTokens(DateTimeOffset now) =>
     [
         new(Token("song"), Texts.TokenSong),
-        new(Token("artist"), Texts.TokenArtist),
+        new(Token(Artist), Texts.TokenArtist),
         new(Token("album"), Texts.TokenAlbum),
         new(Token("player"), Texts.TokenPlayer),
         new(Token("app"), Texts.TokenApp),
@@ -71,7 +72,7 @@ public static partial class TextTemplate
     [
         new(Token(SongLink), Texts.TokenSongLink),
         new(Token("song"), Texts.TokenSong),
-        new(Token("artist"), Texts.TokenArtist),
+        new(Token(Artist), Texts.TokenArtist),
         new(Token("album"), Texts.TokenAlbum),
     ];
 
@@ -81,7 +82,12 @@ public static partial class TextTemplate
     public static bool HasBadUrl(string text) => Tokens().Matches(text) is var tokens && tokens.Any(m => NameOf(m) == SongLink) && tokens[0].Value != text.Trim();
 
     /// <summary>Una dirección como la que saldría, para comprobar que está bien escrita.</summary>
-    public static string GetSampleUrl(string text) => Tokens().Replace(text, m => !IsKnown(m) ? m.Value : NameOf(m) == SongLink ? "https://example.com" : "x");
+    public static string GetSampleUrl(string text) => Tokens().Replace(text, m => m switch
+    {
+        _ when !IsKnown(m) => m.Value,
+        _ when NameOf(m) == SongLink => "https://example.com",
+        _ => "x",
+    });
 
     /// <summary>Sustituye los datos de un enlace. Si falta alguno o no cabe, devuelve un texto vacío: un enlace a medias no serviría.</summary>
     public static string RenderUrl(string text, LiveData data, int maxLength)
@@ -115,20 +121,13 @@ public static partial class TextTemplate
     /// </summary>
     public static string Render(string text, LiveData data, int maxLength)
     {
-        var (known, found) = (0, 0);
-        var result = Tokens().Replace(text, match =>
-        {
-            if (!IsKnown(match)) return match.Value;
-            known++;
-            var value = ReadValue(match, data)?.Trim();
-            if (string.IsNullOrEmpty(value)) return "";
-            found++;
-            return value;
-        });
-        if (known == 0) return text;
-        if (found == 0) return "";
+        var values = Tokens().Matches(text).Where(IsKnown).Select(m => ReadValue(m, data)?.Trim() ?? "").ToList();
+        if (values.Count == 0) return text;
+        if (values.TrueForAll(v => v.Length == 0)) return "";
+        var next = 0;
+        var result = Tokens().Replace(text, m => IsKnown(m) ? values[next++] : m.Value);
         // Un dato que falta puede dejar un separador suelto: «Canción - ».
-        if (found < known) result = result.Trim(Separators);
+        if (values.Contains("")) result = result.Trim(Separators);
         return Shorten(result.Trim(), maxLength);
     }
 
@@ -141,8 +140,11 @@ public static partial class TextTemplate
 
     private static bool IsKnown(Match match) => NameOf(match) is var name && (name == Countdown || Values.ContainsKey(name));
 
-    private static DateOnly? ParseDate(Match match) =>
-        DateOnly.TryParseExact(match.Groups[2].Value.Trim(), Simplify(match) == Countdown ? [AnyDate] : [SpanishDate, AnyDate], CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+    private static DateOnly? ParseDate(Match match)
+    {
+        string[] formats = Simplify(match) == Countdown ? [AnyDate] : [SpanishDate, AnyDate];
+        return DateOnly.TryParseExact(match.Groups[2].Value.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+    }
 
     /// <summary>El nombre en inglés, se haya escrito en el idioma que se haya escrito.</summary>
     private static string NameOf(Match match) => Simplify(match) is var name && SpanishNames.TryGetValue(name, out var english) ? english : name;

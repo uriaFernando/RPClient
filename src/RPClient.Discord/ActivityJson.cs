@@ -3,7 +3,7 @@ using RPClient.Core.Activities;
 
 namespace RPClient.Discord;
 
-/// <summary>Traduce una actividad al formato de SET_ACTIVITY, omitiendo todo lo que esté vacío.</summary>
+/// <summary>Traduce una actividad al formato de SET_ACTIVITY, sin lo que esté vacío.</summary>
 public static class ActivityJson
 {
     public static JsonObject Create(Activity activity)

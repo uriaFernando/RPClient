@@ -86,7 +86,7 @@ public sealed class AlternativeList(EditorViewModel editor, string profileField,
     /// <summary>Las imágenes no admiten datos en vivo: tienen que existir de antemano.</summary>
     public bool CanInsert => profileField != nameof(PresenceProfile.LargeImage);
     public bool CanAdd => Items.Count < Max;
-    public IReadOnlyList<string> Values => [.. Items.Select(i => i.Text)];
+    public IReadOnlyList<string> GetValues() => [.. Items.Select(i => i.Text)];
 
     /// <summary>Cuál se enseña en la tarjeta mientras se edita: 0 es la principal.</summary>
     public int Edited { get; set; }
@@ -201,7 +201,12 @@ public sealed class EditorViewModel : Observable
     public string? LargeLiveHint => HintOf(LargeLive);
     public string? SmallLiveHint => HintOf(SmallLive);
 
-    private static LiveImage LiveOf(ProfileImage image) => image.SongCover ? LiveImage.Cover : image.PlayerLogo ? LiveImage.Logo : LiveImage.None;
+    private static LiveImage LiveOf(ProfileImage image) => image switch
+    {
+        { SongCover: true } => LiveImage.Cover,
+        { PlayerLogo: true } => LiveImage.Logo,
+        _ => LiveImage.None,
+    };
     private static ProfileImage WithLive(ProfileImage image, LiveImage live) => image with { SongCover = live == LiveImage.Cover, PlayerLogo = live == LiveImage.Logo };
     private static string LabelOf(LiveImage live) => live switch { LiveImage.Cover => Texts.ImageIfNoCover, LiveImage.Logo => Texts.ImageIfNoLogo, _ => Texts.Image };
     private static string? HintOf(LiveImage live) => live switch
@@ -330,7 +335,7 @@ public sealed class EditorViewModel : Observable
         list.Edited = edited;
         Update(Profile with
         {
-            Rotation = Profile.Rotation with { Details = MoreDetails.Values, State = MoreState.Values, Images = MoreImages.Values },
+            Rotation = Profile.Rotation with { Details = MoreDetails.GetValues(), State = MoreState.GetValues(), Images = MoreImages.GetValues() },
         });
     }
 
@@ -456,9 +461,11 @@ public sealed class EditorViewModel : Observable
     }, _data, _data.Now);
 
     /// <summary>La alternativa a la que le toca o, mientras se edita, la última que se ha tocado.</summary>
-    private string Pick(string first, AlternativeList list) =>
-        _turn is { } turn ? ProfileRenderer.Pick(first, list.Values, turn)
-        : list.Edited > 0 && list.Edited <= list.Items.Count ? list.Items[list.Edited - 1].Text : first;
+    private string Pick(string first, AlternativeList list)
+    {
+        if (_turn is { } turn) return ProfileRenderer.Pick(first, list.GetValues(), turn);
+        return list.Edited > 0 && list.Edited <= list.Items.Count ? list.Items[list.Edited - 1].Text : first;
+    }
 
     private static string FirstWithText(params string[] options) => options.First(o => !IsBlank(o));
 

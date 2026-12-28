@@ -51,11 +51,19 @@ public sealed class PresenceService : IAsyncDisposable
     private Target? _target;
     private TaskCompletionSource _changed = NewSignal();
 
+    // Solo los usa el bucle de RunAsync.
+    private DiscordConnection? _connection;
+    private Target? _connectedTo;
+    private DateTimeOffset _connectedAt;
+    private string? _lastSent;
+    private PresenceStatus? _lastResult;
+    private int _failures;
+
     public PresenceService(PresenceServiceOptions? options = null)
     {
         _options = options ?? new();
         _throttle = new(_options.Time, _options.SendLimit, _options.SendWindow);
-        _worker = Task.Run(RunAsync);
+        _worker = Task.Run(RunAsync, CancellationToken.None);
     }
 
     /// <summary>Se lanza desde un hilo de fondo; la interfaz debe pasar al suyo.</summary>
@@ -87,6 +95,7 @@ public sealed class PresenceService : IAsyncDisposable
     {
         await _shutdown.CancelAsync().ConfigureAwait(false);
         await _worker.ConfigureAwait(false);
+        _shutdown.Dispose();
     }
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -100,13 +109,6 @@ public sealed class PresenceService : IAsyncDisposable
 
     private async Task RunAsync()
     {
-        DiscordConnection? connection = null;
-        Target? connectedTo = null;
-        DateTimeOffset connectedAt = default;
-        string? lastSent = null;
-        PresenceStatus? lastResult = null;
-        var failures = 0;
-
         try
         {
             while (true)
@@ -115,87 +117,105 @@ public sealed class PresenceService : IAsyncDisposable
                 Task changed;
                 lock (_lock) (target, changed) = (_target, _changed.Task);
 
-                if (connection is not null
-                    && (target is null || connection.Completion.IsCompleted
-                        || target.Profile.ApplicationId.Trim() != connectedTo!.Profile.ApplicationId.Trim()
-                        || target.PipeNumber != connectedTo.PipeNumber))
+                if (!CanReuseConnection(target)) await DisconnectAsync().ConfigureAwait(false);
+                if (target is not null)
                 {
-                    await connection.DisposeAsync().ConfigureAwait(false);
-                    connection = null;
-                }
-
-                if (target is null)
-                {
-                    failures = 0;
-                    SetStatus(new(PresenceState.Stopped));
-                    await WaitAsync(changed).ConfigureAwait(false);
+                    await PublishAsync(target, changed).ConfigureAwait(false);
                     continue;
                 }
-
-                try
-                {
-                    if (connection is null)
-                    {
-                        if (failures == 0) SetStatus(new(PresenceState.Connecting));
-                        connection = await DiscordConnection.ConnectAsync(
-                            target.Profile.ApplicationId.Trim(), target.PipeNumber, _options.PipePrefix, _shutdown.Token).ConfigureAwait(false);
-                        (connectedTo, connectedAt, lastSent, failures) = (target, _options.Time.GetUtcNow(), null, 0);
-                    }
-
-                    var activity = ActivityJson.Create(ActivityBuilder.Build(
-                        target.Profile, new(_options.Time.GetLocalNow(), connectedAt, target.AppliedAt)));
-                    var serialized = activity.ToJsonString();
-
-                    if (serialized == lastSent)
-                    {
-                        // Puede haberse vuelto a lo ya enviado mientras otro cambio esperaba su turno.
-                        SetStatus(lastResult!);
-                        // Con la hora local hay que revisar el reloj para detectar la medianoche o un cambio de hora.
-                        TimeSpan? recheck = target.Profile.Timestamps.Mode == TimestampMode.TimeOfDay ? ClockCheckInterval : null;
-                        await WaitAsync(changed, connection.Completion, recheck).ConfigureAwait(false);
-                        continue;
-                    }
-
-                    if (_throttle.GetDelay() is var delay && delay > TimeSpan.Zero)
-                    {
-                        SetStatus(new(PresenceState.Connected, connection.User));
-                        await WaitAsync(changed, connection.Completion, delay).ConfigureAwait(false);
-                        continue;
-                    }
-
-                    _throttle.Record();
-                    // Se marca antes de enviar: si Discord lo rechaza, repetir lo mismo no serviría.
-                    lastSent = serialized;
-                    await connection.SetActivityAsync(activity, _shutdown.Token).ConfigureAwait(false);
-                    SetStatus(lastResult = new(PresenceState.Published, connection.User));
-                }
-                catch (DiscordCommandException e)
-                {
-                    SetStatus(lastResult = new(PresenceState.Rejected, connection?.User, e.Message));
-                }
-                catch (DiscordClosedException e) when (e.Code == DiscordClosedException.InvalidClientId)
-                {
-                    SetStatus(new(PresenceState.Rejected, null, Texts.DiscordUnknownApplication));
-                    await WaitAsync(changed).ConfigureAwait(false);
-                }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    if (e is not (DiscordUnavailableException or DiscordClosedException))
-                        Trace.TraceError($"Error inesperado en la conexión con Discord: {e}");
-                    if (connection is not null) await connection.DisposeAsync().ConfigureAwait(false);
-                    connection = null;
-                    SetStatus(new(PresenceState.WaitingForDiscord, null, e.Message));
-                    await WaitAsync(changed, delay: RetryDelay(failures++)).ConfigureAwait(false);
-                }
+                _failures = 0;
+                SetStatus(new(PresenceState.Stopped));
+                await WaitAsync(changed).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
+            // Se está cerrando la aplicación.
         }
         finally
         {
-            if (connection is not null) await connection.DisposeAsync().ConfigureAwait(false);
+            await DisconnectAsync().ConfigureAwait(false);
         }
+    }
+
+    private bool CanReuseConnection(Target? target) =>
+        _connection is { Completion.IsCompleted: false } && target is not null
+        && target.Profile.ApplicationId.Trim() == _connectedTo!.Profile.ApplicationId.Trim()
+        && target.PipeNumber == _connectedTo.PipeNumber;
+
+    private async Task DisconnectAsync()
+    {
+        if (_connection is not { } connection) return;
+        _connection = null;
+        await connection.DisposeAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Da un paso para que Discord muestre el perfil y espera a que haga falta otro.</summary>
+    private async Task PublishAsync(Target target, Task changed)
+    {
+        try
+        {
+            var connection = _connection ?? await ConnectAsync(target).ConfigureAwait(false);
+            await SendAsync(connection, target, changed).ConfigureAwait(false);
+        }
+        catch (DiscordCommandException e)
+        {
+            _lastResult = new(PresenceState.Rejected, _connection?.User, e.Message);
+            SetStatus(_lastResult);
+        }
+        catch (DiscordClosedException e) when (e.Code == DiscordClosedException.InvalidClientId)
+        {
+            SetStatus(new(PresenceState.Rejected, null, Texts.DiscordUnknownApplication));
+            await WaitAsync(changed).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            if (e is not (DiscordUnavailableException or DiscordClosedException))
+                Trace.TraceError($"Error inesperado en la conexión con Discord: {e}");
+            await DisconnectAsync().ConfigureAwait(false);
+            SetStatus(new(PresenceState.WaitingForDiscord, null, e.Message));
+            await WaitAsync(changed, delay: RetryDelay(_failures++)).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<DiscordConnection> ConnectAsync(Target target)
+    {
+        if (_failures == 0) SetStatus(new(PresenceState.Connecting));
+        var connection = await DiscordConnection.ConnectAsync(
+            target.Profile.ApplicationId.Trim(), target.PipeNumber, _options.PipePrefix, _shutdown.Token).ConfigureAwait(false);
+        (_connection, _connectedTo, _connectedAt, _lastSent, _failures) = (connection, target, _options.Time.GetUtcNow(), null, 0);
+        return connection;
+    }
+
+    private async Task SendAsync(DiscordConnection connection, Target target, Task changed)
+    {
+        var activity = ActivityJson.Create(ActivityBuilder.Build(
+            target.Profile, new(_options.Time.GetLocalNow(), _connectedAt, target.AppliedAt)));
+        var serialized = activity.ToJsonString();
+
+        if (serialized == _lastSent)
+        {
+            // Puede haberse vuelto a lo ya enviado mientras otro cambio esperaba su turno.
+            SetStatus(_lastResult!);
+            // Con la hora local hay que revisar el reloj para detectar la medianoche o un cambio de hora.
+            TimeSpan? recheck = target.Profile.Timestamps.Mode == TimestampMode.TimeOfDay ? ClockCheckInterval : null;
+            await WaitAsync(changed, connection.Completion, recheck).ConfigureAwait(false);
+            return;
+        }
+
+        if (_throttle.GetDelay() is var delay && delay > TimeSpan.Zero)
+        {
+            SetStatus(new(PresenceState.Connected, connection.User));
+            await WaitAsync(changed, connection.Completion, delay).ConfigureAwait(false);
+            return;
+        }
+
+        _throttle.Record();
+        // Se marca antes de enviar: si Discord lo rechaza, repetir lo mismo no serviría.
+        _lastSent = serialized;
+        await connection.SetActivityAsync(activity, _shutdown.Token).ConfigureAwait(false);
+        _lastResult = new(PresenceState.Published, connection.User);
+        SetStatus(_lastResult);
     }
 
     private TimeSpan RetryDelay(int failures)

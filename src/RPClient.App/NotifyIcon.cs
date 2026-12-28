@@ -55,7 +55,10 @@ public sealed class NotifyIcon : IDisposable
         return CreateIconFromResourceEx(file[best.Offset..(best.Offset + best.Length)], best.Length, true, 0x30000, size, size, 0);
     }
 
-    public static void FreeIcon(IntPtr icon) => DestroyIcon(icon);
+    public static void FreeIcon(IntPtr icon)
+    {
+        if (icon != IntPtr.Zero) DestroyIcon(icon);
+    }
 
     private NotifyIconData CreateData() => new()
     {

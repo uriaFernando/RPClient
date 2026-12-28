@@ -59,6 +59,28 @@ public class ValidatorTests
         Assert.Equal(["Buttons[0].Label"], Errors(Samples.Minimal with { Buttons = [ok with { Label = new string('x', 33) }] }));
     }
 
+    public static TheoryData<string, PresenceProfile> Broken => new()
+    {
+        { "Name", Samples.Minimal with { Name = " " } },
+        { "Type", Samples.Minimal with { Type = (ActivityType)99 } },
+        { "StatusDisplay", Samples.Minimal with { StatusDisplay = (StatusDisplay)99 } },
+        { "DisplayName", Samples.Minimal with { DisplayName = new('x', 257) } },
+        { "Timestamps", Samples.Minimal with { Timestamps = new() { Mode = (TimestampMode)99 } } },
+        { "Timestamps", Samples.Minimal with { Timestamps = new() { Mode = TimestampMode.Custom, Start = DateTimeOffset.UnixEpoch } } },
+        { "Rotation", Samples.Minimal with { Rotation = new() { Details = ["Otro texto"], Seconds = 1 } } },
+        { "Details.Rotation[0]", Samples.Minimal with { Rotation = new() { Details = ["x"] } } },
+        { "LargeImage.Source", Samples.Minimal with { LargeImage = new() { Source = new('x', 301) } } },
+        { "LargeImage.Source", Samples.Minimal with { LargeImage = new() { Source = "ftp://example.com/a.png" } } },
+        { "DetailsUrl", Samples.Minimal with { DetailsUrl = "https://example.com/" + new string('x', 256) } },
+        { "DetailsUrl", Samples.Minimal with { DetailsUrl = "https://" } },
+        { "DetailsUrl", Samples.Minimal with { DetailsUrl = "https://example.com/{song_link}" } },
+        { "Details", Samples.Minimal with { Details = "{days_until:nunca}" } },
+    };
+
+    [Theory]
+    [MemberData(nameof(Broken), DisableDiscoveryEnumeration = true)]
+    public void Each_error_names_its_field(string field, PresenceProfile profile) => Assert.Equal([field], Errors(profile).Distinct());
+
     [Fact]
     public void Custom_timestamps()
     {
@@ -184,7 +206,7 @@ public sealed class StorageTests : IDisposable
         var original = Samples.Minimal;
         store.Save(original);
         var file = Path.Combine(_root, "exportado.json");
-        store.Export(original, file);
+        ProfileStore.Export(original, file);
 
         var imported = store.Import(file);
         Assert.NotEqual(original.Id, imported.Id);

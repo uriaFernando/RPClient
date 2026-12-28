@@ -15,8 +15,7 @@ public sealed class ImageLoader(HttpClient http, PortalClient portal)
     {
         try
         {
-            var url = source.Contains("://") ? new Uri(source)
-                : ProfileValidator.IsApplicationId(applicationId) ? await portal.FindAssetAsync(applicationId, source).ConfigureAwait(false) : null;
+            var url = await FindAsync(applicationId, source).ConfigureAwait(false);
             if (url is null || url.Scheme is not ("http" or "https")) return null;
 
             using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
@@ -39,5 +38,11 @@ public sealed class ImageLoader(HttpClient http, PortalClient portal)
         {
             return null;
         }
+    }
+
+    private async Task<Uri?> FindAsync(string applicationId, string source)
+    {
+        if (source.Contains("://")) return new(source);
+        return ProfileValidator.IsApplicationId(applicationId) ? await portal.FindAssetAsync(applicationId, source).ConfigureAwait(false) : null;
     }
 }

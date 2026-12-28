@@ -47,7 +47,7 @@ public class PresenceServiceTests
         await using var discord = new FakeDiscord(_prefix, 4);
         await using var service = CreateService();
         service.Apply(Samples.Minimal);
-        discord.NextActivity();
+        Assert.NotNull(discord.NextActivity());
     }
 
     [Fact]

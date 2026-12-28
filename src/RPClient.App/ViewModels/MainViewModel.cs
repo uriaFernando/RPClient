@@ -196,7 +196,7 @@ public sealed class MainViewModel : Observable
 
     public void ExportProfile(string path) => TryIo(() =>
     {
-        _profileStore.Export(_editor.Profile, path);
+        ProfileStore.Export(_editor.Profile, path);
         ShowNote(string.Format(Texts.Exported, ProfileName));
     }, Texts.ExportFailed);
 
@@ -242,12 +242,20 @@ public sealed class MainViewModel : Observable
         _ => _live.Rule is null ? Texts.ActiveInDiscord : Texts.ActiveInDiscordByRule,
     };
 
-    public StatusTone Tone => _note is not null && _noteIsError || _live.Shown is not null && _status.State == PresenceState.Rejected ? StatusTone.Error
-        : IsLive ? StatusTone.Active : StatusTone.Idle;
+    public StatusTone Tone
+    {
+        get
+        {
+            if (_note is not null && _noteIsError || _live.Shown is not null && _status.State == PresenceState.Rejected) return StatusTone.Error;
+            return IsLive ? StatusTone.Active : StatusTone.Idle;
+        }
+    }
 
     /// <summary>Texto de la bandeja, que no depende de lo que se esté editando.</summary>
-    public string TrayStatus => !IsRunning ? Texts.NotActive : _live.Shown is null ? Texts.Waiting : _status.State switch
+    public string TrayStatus => _status.State switch
     {
+        _ when !IsRunning => Texts.NotActive,
+        _ when _live.Shown is null => Texts.Waiting,
         PresenceState.Published or PresenceState.Connected => Texts.ActiveInDiscord,
         PresenceState.Rejected => Texts.Rejected,
         PresenceState.WaitingForDiscord => Texts.WaitingForDiscord,
@@ -257,7 +265,14 @@ public sealed class MainViewModel : Observable
     public bool IsLive => _live.Shown is not null && _status.State is (PresenceState.Published or PresenceState.Connected);
     public string StopLabel => IsLive || _live.Shown is null || _status.State == PresenceState.Rejected ? Texts.Stop : Texts.Cancel;
     public bool CanPublish => IsEditingShown ? HasUnpublishedChanges : !(IsRunning && _live.Shown is null && _live.IsWaitedFor(_editor.Profile.Id));
-    public string PublishLabel => !IsRunning ? Texts.Activate : IsEditingShown ? Texts.PublishChanges : Texts.ActivateThis;
+    public string PublishLabel
+    {
+        get
+        {
+            if (!IsRunning) return Texts.Activate;
+            return IsEditingShown ? Texts.PublishChanges : Texts.ActivateThis;
+        }
+    }
     public Command Publish => new(() => PublishCurrent());
     public Command StopCommand => new(Stop);
 
@@ -332,8 +347,8 @@ public sealed class MainViewModel : Observable
 
     // Con la ventana a la vista también se leen los datos que se ofrecen para insertar.
     // La carátula se busca por Internet, así que solo se pide si el perfil que se edita la usa.
-    private LiveData Read(LiveNeeds needs) => _source.Read(!_visible ? needs : needs | LiveNeeds.App | LiveNeeds.Song | LiveNeeds.Usage
-        | (_editor is null ? LiveNeeds.None : ProfileRenderer.GetNeeds(_editor.Profile)));
+    private LiveData Read(LiveNeeds needs) =>
+        _source.Read(_visible ? needs | LiveNeeds.App | LiveNeeds.Song | LiveNeeds.Usage | LivePresence.NeedsOf(_editor?.Profile) : needs);
 
     private void Refresh()
     {
@@ -413,9 +428,9 @@ public sealed class MainViewModel : Observable
     /// <summary>Resultado de registrar los atajos: Windows rechaza los que ya usa otro programa.</summary>
     public void ReportShortcuts(bool toggleWorks, bool nextWorks)
     {
-        var taken = Texts.ShortcutTaken;
-        ToggleShortcutError = toggleWorks ? null : taken;
-        NextShortcutError = nextWorks ? null : NextShortcut == ToggleShortcut ? Texts.ShortcutDuplicate : taken;
+        var nextError = NextShortcut == ToggleShortcut ? Texts.ShortcutDuplicate : Texts.ShortcutTaken;
+        ToggleShortcutError = toggleWorks ? null : Texts.ShortcutTaken;
+        NextShortcutError = nextWorks ? null : nextError;
         Raise(nameof(ToggleShortcutError));
         Raise(nameof(NextShortcutError));
     }
@@ -558,7 +573,8 @@ public sealed class MainViewModel : Observable
     private string UniqueName(string name)
     {
         var candidate = name;
-        for (var i = 2; _profiles.Any(p => p.Name.Equals(candidate, StringComparison.CurrentCultureIgnoreCase)); i++) candidate = $"{name} {i}";
+        var number = 1;
+        while (_profiles.Any(p => p.Name.Equals(candidate, StringComparison.CurrentCultureIgnoreCase))) candidate = $"{name} {++number}";
         return candidate;
     }
 

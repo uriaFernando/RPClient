@@ -9,14 +9,15 @@ on:
         type: string
         required: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   build:
     name: Probar y compilar
     runs-on: windows-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     env:
       VERSION: ${{ inputs.version || '0.0.0-pr' }}
       DOTNET_NOLOGO: true

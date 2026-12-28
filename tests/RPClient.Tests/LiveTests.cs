@@ -212,7 +212,7 @@ public sealed class LiveTests
         FindCover(new("Himno", "Grupo", "", Now, Now.AddSeconds(241)), Tracks(("Grupo", "Himno", "A", 180, "corta"), ("Grupo", "Himno", "B", 240, "larga"))));
 
     [Fact]
-    public void La_caratula_solo_se_busca_cuando_hace_falta_y_una_vez()
+    public async Task La_caratula_solo_se_busca_cuando_hace_falta_y_una_vez()
     {
         var catalog = new FakeCatalog(_ => Tracks());
         var source = new SongCatalog(new FakeSource { Song = Data.Song }, new(catalog));
@@ -223,13 +223,13 @@ public sealed class LiveTests
         for (var i = 0; i < 20; i++)
         {
             Assert.Null(source.Read(LiveNeeds.Song | LiveNeeds.Cover).Cover);
-            Thread.Sleep(10);
+            await Task.Delay(10);
         }
         Assert.Equal(["Grupo Himno", "Himno"], catalog.Queries);
     }
 
     [Fact]
-    public void Sin_conexion_no_se_insiste_en_cada_lectura()
+    public async Task Sin_conexion_no_se_insiste_en_cada_lectura()
     {
         var catalog = new FakeCatalog(_ => null);
         var source = new SongCatalog(new FakeSource { Song = Data.Song }, new(catalog));
@@ -238,7 +238,7 @@ public sealed class LiveTests
         for (var i = 0; i < 20; i++)
         {
             Assert.Null(source.Read(LiveNeeds.Song | LiveNeeds.Cover).Cover);
-            Thread.Sleep(10);
+            await Task.Delay(10);
         }
         Assert.Single(catalog.Queries);
     }
