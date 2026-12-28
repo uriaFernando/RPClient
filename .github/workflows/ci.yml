@@ -1,0 +1,61 @@
+name: Pruebas
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        description: Versión que se graba en el ejecutable
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Probar y compilar
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version || '1.0.0-pr' }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Pruebas
+        run: dotnet test -c Release
+
+      - name: Compilar el ejecutable
+        run: dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish
+
+      - name: Comprobar que arranca
+        timeout-minutes: 2
+        run: |
+          $exe = Get-Item publish/RPClient.exe
+          if (-not $exe.VersionInfo.ProductVersion.StartsWith($env:VERSION)) { throw "Versión inesperada: $($exe.VersionInfo.ProductVersion)" }
+          $app = Start-Process $exe.FullName -PassThru
+          try {
+            foreach ($second in 1..45) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "RPClient se ha cerrado al arrancar (código $($app.ExitCode))." }
+              if ($app.MainWindowTitle -eq 'RPClient') { "Ventana abierta en $second s."; return }
+            }
+            throw 'RPClient no ha mostrado su ventana.'
+          }
+          finally { if (-not $app.HasExited) { $app.Kill() } }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RPClient
+          path: publish/RPClient.exe
+          if-no-files-found: error
+          retention-days: 7

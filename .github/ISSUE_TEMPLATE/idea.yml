@@ -1,0 +1,14 @@
+name: Proponer una mejora
+description: Una idea para RPClient
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Qué te gustaría poder hacer
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: Cómo lo imaginas (opcional)

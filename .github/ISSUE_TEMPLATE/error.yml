@@ -1,0 +1,30 @@
+name: Informar de un error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué ocurre
+      description: Qué hiciste, qué esperabas y qué pasó. Una captura ayuda.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de RPClient
+      description: El número de la release que descargaste.
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Versión de Windows
+      placeholder: Windows 11 24H2
+  - type: textarea
+    id: profile
+    attributes:
+      label: Perfil exportado (opcional)
+      description: En «⋯ → Exportar…». Revisa antes que no contenga nada que no quieras compartir.
+      render: json
