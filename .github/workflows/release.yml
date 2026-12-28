@@ -18,9 +18,9 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      # Para subir de versión mayor o menor, cambia «1.0» aquí. El último número aumenta solo.
+      # Para subir de versión mayor o menor, cambia «2.0» aquí. El último número aumenta solo.
       - id: version
-        run: echo "version=1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+        run: echo "version=2.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
   build:
     needs: version

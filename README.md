@@ -26,13 +26,29 @@ La tarjeta es el editor: ves tu actividad de forma parecida a como saldrá en Di
 | **Actividad** | Jugando, Escuchando, Viendo o Compitiendo, y el nombre visible |
 | **Textos** | Detalles y estado, cada uno con un enlace opcional |
 | **Imágenes** | Grande y pequeña, desde el portal de Discord o una URL, con texto al pasar el ratón y enlace |
-| **Tiempo** | Desde que activas el perfil, desde la conexión, la hora actual o entre dos fechas |
+| **Tiempo** | Desde que activas el perfil, desde la conexión, la hora actual, lo que dura la canción o entre dos fechas |
 | **Grupo** | Cuántas personas sois y el máximo |
 | **Botones** | Hasta dos, con su texto y su enlace |
 | **Lista de miembros** | Si se muestra el nombre, los detalles o el estado |
 
-Además:
+## Lo que cambia solo
 
+- **Datos en vivo:** pulsa **Insertar dato en vivo** en cualquier texto para añadir la canción, el artista, el programa en uso, la hora, los días que faltan para una fecha o el uso del equipo.
+- **Música:** crea un **Nuevo perfil de música** desde el menú de perfiles y mostrará lo que suene, con su carátula, su progreso, el logo del reproductor y un enlace a la canción.
+- **Imágenes y enlaces en vivo:** cualquier imagen puede cambiar por la carátula o por el logo del reproductor mientras suena música, y los enlaces y botones también admiten datos en vivo. Funciona con los reproductores que aparecen en los controles multimedia de Windows.
+- **Alternativas:** añade varios textos o imágenes a la misma parte y se irán turnando.
+- **Reglas:** en **Automático**, elige qué perfil se muestra cuando abres un programa, suena música, no usas el equipo o es cierta hora. También pueden no mostrar nada, o hacer que tu perfil solo se vea mientras se cumplan.
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/automatico-oscuro.png">
+  <img src="docs/images/automatico-claro.png" width="720" alt="Pantalla Automático con tres reglas: sin usar el equipo no se muestra nada, con música se muestra el perfil Música y con OneNote abierto, el perfil Estudiando">
+</picture>
+</div>
+
+## Y además
+
+- **Atajos de teclado** para activar, detener o pasar al siguiente perfil desde cualquier programa.
 - **Perfiles** ilimitados, que puedes duplicar, importar y exportar.
 - **Bandeja del sistema:** activa, detén o cambia de perfil sin abrir la ventana.
 - **Reconexión automática** si Discord se cierra o se reinicia.
@@ -70,14 +86,25 @@ El Application ID es público. RPClient nunca pide tu contraseña, un token ni e
 | No ves tus botones | Es posible que Discord no te muestre los tuyos. Los demás sí los ven. |
 | No se ve una imagen del portal | Debe llamarse igual que en **Rich Presence → Art Assets**. Las recién subidas pueden tardar unos minutos. |
 | Una imagen por URL deja de verse | Los enlaces a adjuntos de Discord caducan. Usa otro alojamiento o súbela al portal. |
+| No sale la canción | Comprueba que aparece en los controles multimedia de Windows (junto al volumen) y que el reproductor no está en **Ajustes → Programas que nunca se muestran**. |
+| No reconoce el reproductor | En el navegador se reconoce por el título de la pestaña, así que ábrela una vez mientras suena. Si usas un panel lateral, elige la plataforma en **Ajustes → Música en el navegador**. |
+| El enlace lleva a una búsqueda | En Spotify se enlaza la canción exacta si se encuentra. En las demás plataformas se abre su buscador con la canción. |
+| Al acabar la música sigue mi perfil | En **Automático**, elige «Nada» en **Si no se cumple ninguna**. |
+| No sale la carátula | Discord solo admite imágenes públicas, así que se busca en Deezer. Si la canción no está allí, como pasa con muchos vídeos, se usa la imagen que hayas puesto. |
+| Otra actividad sale por encima | Discord no permite elegir la prioridad. Pone primero «Compitiendo», después «Jugando» y al final «Escuchando» y «Viendo»; si coinciden, va antes la más reciente. Puedes cambiar el tipo en la primera línea de la tarjeta. |
+| Una regla no actúa | La presencia tiene que estar activa. Si has elegido un perfil a mano, se mantiene hasta que cambie la regla que se cumple. |
 | Los cambios tardan | Discord admite 5 cambios cada 20 segundos. RPClient espera y envía el último. |
 
 ## Privacidad
 
 - Sin cuentas, telemetría ni anuncios.
 - Tus perfiles y ajustes se guardan en `%APPDATA%\RPClient`, en archivos JSON.
+- La música, el programa en uso, los programas abiertos y el uso del equipo se leen solo para enseñarlos en la ventana o cuando los usa el perfil o alguna regla. No se guardan, y solo salen de tu equipo si los pones en tu presencia.
+- En **Ajustes → Programas que nunca se muestran** eliges cuáles no deben aparecer nunca como programa en uso ni como origen de la música.
 - La presencia se envía a Discord por su conexión local, dentro de tu equipo.
 - Por Internet solo consulta el nombre y las imágenes públicas de tu aplicación en Discord, y descarga las imágenes por URL que añadas para mostrarlas en la tarjeta.
+- Si usas la carátula, envía a Deezer el título y el artista de la canción. Si suena en Spotify y usas su enlace, los envía también a ListenBrainz, con el álbum. Sin esas opciones no lo hace.
+- Para saber en qué web suena la música, compara el título de la canción con los de las ventanas abiertas. No los guarda ni los envía.
 
 Lo que pongas en tu presencia es visible para quien pueda ver tu perfil de Discord.
 

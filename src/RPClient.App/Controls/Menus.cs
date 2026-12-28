@@ -1,6 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using Microsoft.Win32;
+using RPClient.Core.Live;
+using RPClient.Windows;
 
 namespace RPClient.App.Controls;
 
@@ -14,6 +18,8 @@ public static class Glyphs
     public const string Copy = "\uE8C8";
     public const string Export = "\uE898";
     public const string Delete = "\uE74D";
+    public const string Music = "\uEC4F";
+    public const string Browse = "\uE838";
 }
 
 public static class Menus
@@ -26,14 +32,35 @@ public static class Menus
         FontSize = 14,
     };
 
-    public static MenuItem Item(string text, string? glyph, Action run, string? trailing = null, string? color = null)
+    public static void Open(ContextMenu menu, UIElement below)
+    {
+        menu.PlacementTarget = below;
+        menu.Placement = PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Elige un programa entre los abiertos o buscando su archivo.</summary>
+    public static ContextMenu CreateProgramMenu(Action<ProgramRef> chosen)
+    {
+        var menu = Create(260);
+        foreach (var program in Programs.GetWithWindow()) menu.Items.Add(Item(program.Name, null, () => chosen(program)));
+        if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Buscar otro…", Glyphs.Browse, () =>
+        {
+            var dialog = new OpenFileDialog { Title = "Elegir programa", Filter = "Programas (*.exe)|*.exe" };
+            if (dialog.ShowDialog(Application.Current.MainWindow) == true) chosen(Programs.FromFile(dialog.FileName));
+        }));
+        return menu;
+    }
+
+    public static MenuItem Item(string text, string? glyph, Action run, string? trailing = null, string? color = null, string trailingColor = "Good")
     {
         // Un TextBlock evita que «_» en el nombre de un perfil se interprete como tecla de acceso.
         var header = new DockPanel();
         if (trailing is not null)
         {
             var note = new TextBlock { Text = trailing, FontSize = 12, Margin = new(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            note.SetResourceReference(TextBlock.ForegroundProperty, "Good");
+            note.SetResourceReference(TextBlock.ForegroundProperty, trailingColor);
             DockPanel.SetDock(note, Dock.Right);
             header.Children.Add(note);
         }

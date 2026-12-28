@@ -6,9 +6,9 @@ RPClient es una aplicación WPF para .NET 10. No usa librerías externas; solo l
 
 | Proyecto | Responsabilidad |
 |---|---|
-| `RPClient.Core` | Perfiles, validación, conversión a actividad de Discord y guardado en JSON |
+| `RPClient.Core` | Perfiles, validación, datos en vivo, reglas, conversión a actividad de Discord y guardado en JSON |
 | `RPClient.Discord` | Conexión local con Discord, reconexión, límite de envíos y datos públicos del portal |
-| `RPClient.Windows` | Inicio con Windows y una sola copia abierta |
+| `RPClient.Windows` | Inicio con Windows, una sola copia abierta y lectura de la música, los programas y el uso del equipo |
 | `RPClient.App` | Interfaz, bandeja y modelos de vista |
 | `RPClient.Tests` | Pruebas de los cuatro anteriores con un Discord simulado |
 
@@ -25,9 +25,12 @@ flowchart LR
 ## De la tarjeta a Discord
 
 1. `EditorViewModel` edita un `PresenceProfile` y muestra los avisos de `ProfileValidator`.
-2. Al pulsar **Activar** o **Publicar cambios**, `MainViewModel` pasa el perfil a `PresenceService`.
-3. `PresenceService` conecta, espera si se ha alcanzado el límite y envía la actividad. Si hay varios cambios seguidos, solo envía el último.
-4. Discord responde, y el estado vuelve a la ventana y a la bandeja.
+2. Al pulsar **Activar** o **Publicar cambios**, `MainViewModel` pasa el perfil a `LivePresence`.
+3. `LivePresence` decide cada segundo qué se muestra y solo avisa a `PresenceService` si el resultado cambia:
+   - la primera regla que se cumple elige el perfil; si no hay ninguna, se usa el que activó el usuario;
+   - `ProfileRenderer` elige la alternativa que toca y sustituye los datos en vivo.
+4. `PresenceService` conecta, espera si se ha alcanzado el límite y envía la actividad. Si hay varios cambios seguidos, solo envía el último.
+5. Discord responde, y el estado vuelve a la ventana y a la bandeja.
 
 Al cerrar la conexión, Discord retira la presencia.
 
@@ -35,6 +38,14 @@ Al cerrar la conexión, Discord retira la presencia.
 
 - **Cliente propio.** El protocolo local es sencillo, y la versión publicada de `discord-rpc-csharp` no permite cambiar el nombre visible.
 - **Publicación explícita.** Con un perfil activo, los cambios esperan a **Publicar cambios** para que nadie vea textos a medias. Al abrir la aplicación se recupera el último perfil *publicado*, no el último editado.
+- **Lo elegido a mano manda.** Si activas un perfil mientras se cumple una regla, se queda hasta que se cumpla otra o deje de cumplirse esa. Las que se cumplan en los primeros 4 segundos cuentan como ya cumplidas, porque la música tarda un instante en leerse.
+- **Se lee lo justo.** `LiveNeeds` indica qué datos hacen falta. Con la ventana oculta solo se leen los que usan el perfil o las reglas.
+- **Un dato sin valor no deja huecos.** Si ninguno de los datos de un texto tiene valor, el texto no se envía; la tarjeta lo enseña atenuado.
+- **La carátula se busca fuera.** Windows entrega la imagen del reproductor, pero Discord necesita una dirección pública. `SongCatalog` busca la canción en Deezer, comprueba que coincidan título y artista y recuerda el resultado. Prefiere no mostrar carátula a mostrar una equivocada.
+- **El reproductor se deduce.** Windows dice qué programa suena, pero no en qué web. `PlayerDetector` busca la canción en los títulos de las ventanas y recuerda lo último que vio, porque solo se conoce el de la pestaña activa.
+- **Los enlaces exactos dependen de la plataforma.** Los de Spotify salen de ListenBrainz. YouTube exige una clave de desarrollador, así que se enlaza su buscador.
+- **Margen entre canciones.** La música cuenta como parada a los 4 segundos, para que la presencia no parpadee entre una y otra.
+- **Esperar a una regla.** Con «Nada» como alternativa, activar un perfil que tiene una regla no lo muestra: empieza a esperarla.
 - **El contador se conserva.** Editar un perfil activo no reinicia su tiempo; cambiar de perfil sí.
 - **Los rechazos no se repiten.** Si Discord rechaza un perfil, se muestra el motivo y no se reintenta hasta que cambie. Si está cerrado, se reintenta con esperas de hasta 15 segundos.
 - **Los archivos no se pierden.** Se escriben en un temporal y se intercambian. Uno dañado se notifica y se deja intacto.
@@ -44,10 +55,12 @@ Al cerrar la conexión, Discord retira la presencia.
 
 En `%APPDATA%\RPClient`:
 
-- `settings.json`: aplicaciones guardadas, preferencias y último perfil publicado.
+- `settings.json`: aplicaciones guardadas, reglas, atajos, preferencias y último perfil publicado.
 - `profiles\`: un JSON por perfil, con el mismo formato que se usa al exportar. `SchemaVersion` permite cambiarlo en el futuro.
 
 ## Límites de Discord
+
+**Orden de las actividades.** El mensaje que admite Discord no tiene ningún campo de prioridad. Según el código de su cliente web (diciembre de 2026, sin documentar), ordena por tipo (Compitiendo, Transmitiendo, Jugando y el resto), después pone antes las que tienen contenido y por último la más reciente. De varias «Jugando» solo muestra la primera. Por eso el editor explica qué supone cada tipo en lugar de ofrecer una prioridad.
 
 `ProfileValidator` reúne los límites conocidos y de dónde sale cada uno. Dos comportamientos no están documentados, así que la aplicación avisa pero no los bloquea: el grupo puede verse solo con «Jugando», y el tiempo puede no verse con «Compitiendo».
 

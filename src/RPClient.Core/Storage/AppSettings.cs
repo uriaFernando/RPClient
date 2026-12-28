@@ -1,3 +1,5 @@
+using RPClient.Core.Automation;
+using RPClient.Core.Live;
 using RPClient.Core.Profiles;
 
 namespace RPClient.Core.Storage;
@@ -17,4 +19,21 @@ public sealed record AppSettings
     public bool CloseToTray { get; init; } = true;
     /// <summary>Cliente de Discord al que conectarse (0-9). Null = el primero disponible.</summary>
     public int? PipeNumber { get; init; }
+
+    /// <summary>Cambiar de perfil según <see cref="Rules"/> mientras la presencia está activa.</summary>
+    public bool AutomationEnabled { get; init; }
+    /// <summary>Por orden de prioridad: se aplica la primera que se cumpla.</summary>
+    public IReadOnlyList<Rule> Rules { get; init; } = [];
+    /// <summary>Si no se cumple ninguna, mostrar el perfil que activó el usuario. Si no, nada.</summary>
+    public bool ShowWithoutRule { get; init; } = true;
+
+    /// <summary>Programas que nunca aparecen en los datos en vivo.</summary>
+    public IReadOnlyList<ProgramRef> HiddenPrograms { get; init; } = [];
+
+    /// <summary>Dónde se supone que suena la música del navegador si no se reconoce la página. Vacío = no suponer nada.</summary>
+    public string WebPlayer { get; init; } = "";
+
+    /// <summary>Atajos globales, como <c>Control+Alt+P</c>. Vacío = sin atajo.</summary>
+    public string ToggleShortcut { get; init; } = "";
+    public string NextShortcut { get; init; } = "";
 }

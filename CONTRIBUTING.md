@@ -24,6 +24,6 @@ Las advertencias del compilador cuentan como errores. Los textos de la interfaz,
 
 Cada push o merge a `main` publica una [release](https://github.com/uriaFernando/RPClient/releases) con `RPClient.exe`, siempre que pasen las pruebas y el ejecutable arranque.
 
-- **Número:** `1.0.N`, donde `N` aumenta solo. Para pasar a `1.1` o `2.0`, cambia la versión en [release.yml](.github/workflows/release.yml).
+- **Número:** `2.0.N`, donde `N` aumenta solo. Para pasar a `2.1` o `3.0`, cambia la versión en [release.yml](.github/workflows/release.yml).
 - **Notas:** son los títulos de los commits desde la versión anterior, así que conviene que se entiendan por sí solos.
 - **Sin publicar:** añade `[skip ci]` al mensaje del commit, por ejemplo si solo cambias documentación. Tampoco se pasarán las pruebas.

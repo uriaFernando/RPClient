@@ -16,15 +16,12 @@ public partial class MainWindow : Window
     private const string ProfileFilter = "Perfil de RPClient (*.json)|*.json";
 
     private readonly MainViewModel _model;
-    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public MainWindow(MainViewModel model)
     {
         DataContext = _model = model;
         InitializeComponent();
-        _clock.Tick += (_, _) => _model.Tick();
-        // El contador de la tarjeta solo hace falta mientras se ve.
-        IsVisibleChanged += (_, _) => { _clock.IsEnabled = IsVisible; _model.Tick(); };
+        IsVisibleChanged += (_, _) => _model.Tick(IsVisible);
     }
 
     /// <summary>Se ha cerrado la ventana con «Seguir en la bandeja» desactivado.</summary>
@@ -45,6 +42,7 @@ public partial class MainWindow : Window
                 () => _model.SelectProfile(profile.Id), _model.IsLive && _model.RunningId == profile.Id ? "Activo" : null));
         menu.Items.Add(new Separator());
         menu.Items.Add(Menus.Item("Nuevo perfil", Glyphs.Add, _model.NewProfile));
+        menu.Items.Add(Menus.Item("Nuevo perfil de música", Glyphs.Music, _model.NewMusicProfile));
         menu.Items.Add(Menus.Item("Importar…", Glyphs.Import, Import));
         return menu;
     }
@@ -82,15 +80,8 @@ public partial class MainWindow : Window
         AutomationProperties.SetName(MaximizeButton, maximized ? "Restaurar" : "Maximizar");
     }
 
-    private void OnOpenProfiles(object sender, RoutedEventArgs e) => Open(CreateProfilesMenu(), ProfilesButton);
-    private void OnOpenMore(object sender, RoutedEventArgs e) => Open(CreateMoreMenu(), MoreButton);
-
-    private static void Open(ContextMenu menu, UIElement below)
-    {
-        menu.PlacementTarget = below;
-        menu.Placement = PlacementMode.Bottom;
-        menu.IsOpen = true;
-    }
+    private void OnOpenProfiles(object sender, RoutedEventArgs e) => Menus.Open(CreateProfilesMenu(), ProfilesButton);
+    private void OnOpenMore(object sender, RoutedEventArgs e) => Menus.Open(CreateMoreMenu(), MoreButton);
 
     private void Import()
     {

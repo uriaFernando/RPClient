@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using RPClient.App.ViewModels;
+using RPClient.Core.Live;
 using RPClient.Core.Profiles;
 using RPClient.Core.Storage;
 using RPClient.Discord;
@@ -35,8 +36,10 @@ public sealed class AppTests : IAsyncLifetime
         Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(_registryKey, throwOnMissingSubKey: false);
     }
 
+    private readonly FakeLive _live = new();
+
     private MainViewModel Create(string? discordName = null) =>
-        new(_paths, _service, new(@"C:\RPClient.exe", "RPClient", _registryKey), _posted.Enqueue, _ => Task.FromResult(discordName));
+        new(_paths, _service, _live, new(@"C:\RPClient.exe", "RPClient", _registryKey), _posted.Enqueue, _ => Task.FromResult(discordName));
 
     private MainViewModel CreateReady()
     {
@@ -285,6 +288,376 @@ public sealed class AppTests : IAsyncLifetime
         Assert.Contains($"/{Samples.AppId}/42.png", (await portal.FindAssetAsync(Samples.AppId, "Logo"))!.AbsoluteUri);
         Assert.Null(await portal.FindAssetAsync(Samples.AppId, "otra"));
         Assert.Null(await portal.GetNameAsync(Samples.AppId));
+    }
+
+    // --- Datos en vivo y reglas ---
+
+    private static Song Song(string title = "Himno", int length = 180) =>
+        new(title, "Grupo", "Disco", DateTimeOffset.Now.AddSeconds(-30), DateTimeOffset.Now.AddSeconds(length - 30));
+
+    [Fact]
+    public void Los_datos_en_vivo_se_publican_y_se_actualizan_solos()
+    {
+        var model = CreateReady();
+        model.Editor!.Details = "Oyendo {cancion}";
+        Assert.False(model.Editor.HasDetails);
+        Assert.Equal("Oyendo {cancion}", model.Editor.CardDetails);
+
+        _live.Data = _live.Data with { Song = Song("Uno") };
+        Assert.True(model.PublishCurrent());
+        Assert.Equal("Oyendo Uno", (string?)_discord.NextActivity()!["details"]);
+        _live.Data = _live.Data with { Song = Song("Dos") };
+        model.Tick(visible: false);
+        Assert.Equal("Oyendo Dos", (string?)_discord.NextActivity()!["details"]);
+        Assert.Equal("Oyendo Dos", model.Editor.CardDetails);
+        Assert.False(model.CanPublish);
+
+        model.Tick(visible: false);
+        Assert.False(_discord.Activities.TryTake(out _, 300));
+    }
+
+    [Fact]
+    public void El_perfil_de_musica_viene_listo()
+    {
+        _live.Data = _live.Data with { Song = Song() with { Player = MusicPlayer.Spotify }, Cover = "https://covers.test/a", SongUrl = "https://open.spotify.com/track/1" };
+        var model = CreateReady();
+        model.Tick();
+        Assert.False(_live.Asked.HasFlag(LiveNeeds.Cover));
+        model.NewMusicProfile();
+        model.Tick();
+        Assert.True(_live.Asked.HasFlag(LiveNeeds.Cover));
+        Assert.Equal("https://covers.test/a", model.Editor!.CardLargeSource);
+        model.PublishCurrent();
+        var activity = _discord.NextActivity()!;
+        Assert.Equal(2, (int)activity["type"]!);
+        Assert.Equal("Himno", (string?)activity["details"]);
+        Assert.Equal("https://covers.test/a", (string?)activity["assets"]!["large_image"]);
+        Assert.Equal("https://open.spotify.com/track/1", (string?)activity["assets"]!["large_url"]);
+        Assert.Equal(MusicPlayer.Spotify.Logo, (string?)activity["assets"]!["small_image"]);
+        Assert.Equal("Spotify", (string?)activity["assets"]!["small_text"]);
+        Assert.Equal("Grupo", (string?)activity["state"]);
+        Assert.Equal(180_000, (long)activity["timestamps"]!["end"]! - (long)activity["timestamps"]!["start"]!);
+        Assert.True(model.Editor!.HasProgress);
+    }
+
+    [Fact]
+    public void Las_alternativas_se_turnan_y_se_pueden_quitar()
+    {
+        var model = CreateReady();
+        var editor = model.Editor!;
+        editor.MoreDetails.Add.Execute(null);
+        editor.MoreDetails.Items[0].Text = "Segundo";
+        Assert.Equal("Segundo", editor.CardDetails);
+        editor.MoreDetails.Items[0].Text = "x";
+        Assert.NotNull(editor.MoreDetails.Items[0].Error);
+        Assert.False(model.PublishCurrent());
+        Assert.Equal(CardPart.Details, editor.Part);
+        editor.MoreDetails.Items[0].Text = "Segundo";
+        editor.RotationSeconds = 15;
+
+        var start = _live.Data.Now;
+        Assert.True(model.PublishCurrent());
+        Assert.Equal("Probando", (string?)_discord.NextActivity()!["details"]);
+        _live.Data = _live.Data with { Now = start.AddSeconds(16) };
+        model.Tick(visible: false);
+        Assert.Equal("Segundo", (string?)_discord.NextActivity()!["details"]);
+        Assert.Equal("Segundo", editor.CardDetails);
+        _live.Data = _live.Data with { Now = start.AddSeconds(31) };
+        model.Tick(visible: false);
+        Assert.Equal("Probando", (string?)_discord.NextActivity()!["details"]);
+
+        editor.MoreDetails.Items[0].Remove.Execute(null);
+        Assert.False(editor.Profile.Rotation.IsUsed);
+        Assert.True(model.CanPublish);
+    }
+
+    /// <summary>Un perfil activo («Probando») y otro que una regla muestra mientras suena música.</summary>
+    private (MainViewModel Model, Guid First, Guid Second) CreateWithRule()
+    {
+        var model = CreateReady();
+        var first = model.Editor!.Profile.Id;
+        model.NewProfile();
+        model.CommitRename();
+        model.Editor.Details = "Por la regla";
+        var second = model.Editor.Profile.Id;
+        model.ShowAutomation.Execute(null);
+        model.Automation.AddRule.Execute(null);
+        var rule = model.Automation.Rules[0];
+        rule.Trigger = Core.Automation.RuleTrigger.Music;
+        Assert.Equal(second, rule.Profile!.Id);
+        Assert.True(model.Automation.IsEnabled);
+        model.SelectProfile(first);
+        return (model, first, second);
+    }
+
+    [Fact]
+    public void Una_regla_cambia_el_perfil_y_luego_vuelve()
+    {
+        var (model, first, second) = CreateWithRule();
+        model.PublishCurrent();
+        Assert.Equal("Probando", (string?)_discord.NextActivity()!["details"]);
+
+        _live.Data = _live.Data with { Song = Song(), Now = _live.Data.Now.AddMinutes(1) };
+        model.Tick(visible: false);
+        Assert.Equal("Por la regla", (string?)_discord.NextActivity()!["details"]);
+        Assert.Equal(second, model.RunningId);
+        WaitFor(() => model.StatusText.StartsWith("Activo por una regla: "));
+
+        _live.Data = _live.Data with { Song = null };
+        model.Tick(visible: false);
+        Assert.Equal("Probando", (string?)_discord.NextActivity()!["details"]);
+        Assert.Equal(first, model.RunningId);
+    }
+
+    [Fact]
+    public void Lo_elegido_a_mano_manda_hasta_que_cambia_la_regla()
+    {
+        var (model, first, second) = CreateWithRule();
+        _live.Data = _live.Data with { Song = Song() };
+        model.PublishCurrent();
+        Assert.Equal(first, model.RunningId);
+        model.Tick();
+        Assert.Equal(first, model.RunningId);
+
+        _live.Data = _live.Data with { Song = null };
+        model.Tick();
+        _live.Data = _live.Data with { Song = Song() };
+        model.Tick();
+        Assert.Equal(second, model.RunningId);
+
+        // La música puede tardar un instante en leerse; no por eso es una regla nueva.
+        model.Stop();
+        _live.Data = _live.Data with { Song = null };
+        model.ActivateProfile(first);
+        _live.Data = _live.Data with { Song = Song(), Now = _live.Data.Now.AddSeconds(1) };
+        model.Tick();
+        Assert.Equal(first, model.RunningId);
+        _live.Data = _live.Data with { Now = _live.Data.Now.AddMinutes(1) };
+        model.Tick();
+        Assert.Equal(first, model.RunningId);
+
+        // El interruptor no elige perfil, así que las reglas se aplican desde el principio.
+        model.Toggle();
+        Assert.False(model.IsRunning);
+        model.Toggle();
+        Assert.Equal(second, model.RunningId);
+    }
+
+    [Fact]
+    public void Los_cambios_en_el_perfil_de_una_regla_tambien_esperan_a_publicarse()
+    {
+        var (model, first, second) = CreateWithRule();
+        model.PublishCurrent();
+        _live.Data = _live.Data with { Song = Song(), Now = _live.Data.Now.AddMinutes(1) };
+        model.Tick();
+        model.SelectProfile(second);
+        model.Editor!.Details = "Editado";
+        Assert.Equal("Publicar cambios", model.PublishLabel);
+        model.Tick();
+        while (_discord.Activities.TryTake(out var sent, 300)) Assert.NotEqual("Editado", (string?)sent!["details"]);
+
+        model.PublishCurrent();
+        Assert.Equal("Editado", (string?)_discord.NextActivity()!["details"]);
+        _live.Data = _live.Data with { Song = null };
+        model.Tick();
+        Assert.Equal(first, model.RunningId);
+    }
+
+    [Fact]
+    public void Sin_regla_que_se_cumpla_se_puede_no_mostrar_nada()
+    {
+        var (model, _, second) = CreateWithRule();
+        model.Automation.ShowWithoutRule = false;
+        model.Toggle();
+        Assert.True(model.IsRunning);
+        Assert.Null(model.RunningId);
+        Assert.StartsWith("En espera", model.StatusText);
+        Assert.Equal("En espera", model.TrayStatus);
+        Assert.Equal("Activar este", model.PublishLabel);
+
+        _live.Data = _live.Data with { Song = Song() };
+        model.Tick(visible: false);
+        Assert.Equal(second, model.RunningId);
+        model.Automation.Rules[0].Profile = model.Automation.Profiles[^1];
+        Assert.Null(model.RunningId);
+        Assert.Equal("En pausa por una regla", model.StatusText);
+    }
+
+    [Fact]
+    public void El_perfil_de_musica_solo_se_ve_mientras_suena()
+    {
+        var (model, _, music) = CreateWithRule();
+        model.Automation.ShowWithoutRule = false;
+        Assert.True(model.Automation.NeedsStart);
+
+        // Activarlo a mano es empezar a esperar a su regla, no mostrarlo sin música.
+        model.SelectProfile(music);
+        model.PublishCurrent();
+        Assert.False(model.Automation.NeedsStart);
+        Assert.True(model.IsRunning);
+        Assert.Null(model.RunningId);
+        Assert.False(model.CanPublish);
+
+        for (var i = 0; i < 2; i++)
+        {
+            _live.Data = _live.Data with { Song = Song(), Now = _live.Data.Now.AddMinutes(1) };
+            model.Tick(visible: false);
+            Assert.Equal(music, model.RunningId);
+            Assert.Equal("Por la regla", (string?)_discord.NextActivity()!["details"]);
+            _live.Data = _live.Data with { Song = null };
+            model.Tick(visible: false);
+            Assert.Null(model.RunningId);
+            WaitFor(() => _service.Status.State == PresenceState.Stopped);
+        }
+
+        model.Stop();
+        Assert.True(model.Automation.NeedsStart);
+        model.Automation.Start.Execute(null);
+        Assert.True(model.IsRunning);
+        Assert.Null(model.RunningId);
+    }
+
+    [Fact]
+    public void Con_una_regla_activa_tambien_manda_lo_elegido_a_mano()
+    {
+        var (model, first, music) = CreateWithRule();
+        model.Automation.AddRule.Execute(null);
+        model.Automation.Rules[1].Trigger = Core.Automation.RuleTrigger.Idle;
+        Assert.Equal(first, model.Automation.Rules[1].Profile!.Id);
+        model.Automation.ShowWithoutRule = false;
+        _live.Data = _live.Data with { Song = Song() };
+        model.Toggle();
+        Assert.Equal(music, model.RunningId);
+        model.ActivateProfile(first);
+        Assert.Equal(first, model.RunningId);
+        _live.Data = _live.Data with { Song = null, Now = _live.Data.Now.AddMinutes(1) };
+        model.Tick();
+        Assert.Null(model.RunningId);
+    }
+
+    [Fact]
+    public void La_plataforma_supuesta_se_guarda()
+    {
+        CreateReady().WebPlayer = "YouTube Music";
+        Assert.Equal(MusicPlayer.YouTubeMusic, _live.WebPlayer);
+        _live.WebPlayer = null;
+        Assert.Equal("YouTube Music", Create().WebPlayer);
+        Assert.Equal(MusicPlayer.YouTubeMusic, _live.WebPlayer);
+    }
+
+    [Fact]
+    public void Las_reglas_se_guardan_se_ordenan_y_se_van_con_su_perfil()
+    {
+        var (model, first, second) = CreateWithRule();
+        model.Automation.AddRule.Execute(null);
+        var added = model.Automation.Rules[1];
+        Assert.NotNull(added.Problem);
+        added.Program = new("Code", "Visual Studio Code");
+        Assert.Null(added.Problem);
+        added.MoveUp.Execute(null);
+        Assert.Equal("Visual Studio Code", model.Automation.Rules[0].ProgramName);
+
+        added.Trigger = Core.Automation.RuleTrigger.Schedule;
+        added.From = "25";
+        Assert.NotNull(added.Problem);
+        added.From = "8:30";
+        Assert.Equal(new TimeOnly(8, 30), Create().Automation.Rules[0].Rule.From);
+
+        model.SelectProfile(second);
+        model.DeleteProfile();
+        Assert.Equal(first, Assert.Single(model.Automation.Rules).Rule.ProfileId);
+        Assert.Single(Create().Automation.Rules);
+    }
+
+    [Fact]
+    public void Un_perfil_con_errores_no_se_muestra_por_una_regla()
+    {
+        var (model, first, second) = CreateWithRule();
+        model.SelectProfile(second);
+        model.Editor!.Details = "x";
+        model.SelectProfile(first);
+        model.PublishCurrent(byHand: false);
+        _live.Data = _live.Data with { Song = Song() };
+        model.Tick();
+        Assert.Equal(first, model.RunningId);
+        model.ShowAutomation.Execute(null);
+        Assert.NotNull(model.Automation.Rules[0].Problem);
+    }
+
+    [Fact]
+    public void El_atajo_pasa_por_los_perfiles_validos()
+    {
+        var model = CreateReady();
+        var first = model.Editor!.Profile.Id;
+        model.NewProfile();
+        model.Editor.Details = "x";
+        model.NewProfile();
+        var third = model.Editor.Profile.Id;
+        model.ActivateProfile(first);
+        model.ActivateNext();
+        Assert.Equal(third, model.RunningId);
+        model.ActivateNext();
+        Assert.Equal(first, model.RunningId);
+    }
+
+    [Fact]
+    public void Los_programas_ocultos_y_los_atajos_se_guardan()
+    {
+        var model = CreateReady();
+        model.HideProgram(new("secreto", "Secreto"));
+        model.HideProgram(new("Secreto", "Otra vez"));
+        Assert.Equal("secreto", Assert.Single(_live.Hidden));
+        var changes = 0;
+        model.ShortcutsChanged += () => changes++;
+        model.ToggleShortcut = "Control+Alt+P";
+        model.ReportShortcuts(false, true);
+        Assert.NotNull(model.ToggleShortcutError);
+        Assert.Equal(1, changes);
+
+        _live.Hidden = [];
+        Assert.Equal("Control+Alt+P", Create().ToggleShortcut);
+        Assert.Single(_live.Hidden);
+        model.ShowProgram.Execute(model.HiddenPrograms[0]);
+        Assert.Empty(_live.Hidden);
+    }
+
+    [Theory]
+    [InlineData("Control+Alt+P", "Ctrl + Alt + P")]
+    [InlineData("Alt+D1", "Alt + 1")]
+    [InlineData("Shift+P", null)]
+    [InlineData("P", null)]
+    [InlineData("Control+Tab", null)]
+    [InlineData("", null)]
+    public void Atajos_admitidos(string text, string? display)
+    {
+        var shortcut = App.Controls.Shortcut.Parse(text);
+        Assert.Equal(display, shortcut?.Display);
+        if (display is not null) Assert.Equal(text, shortcut!.ToString());
+    }
+
+    [Fact]
+    public void Al_activar_ya_se_leen_los_datos_de_las_reglas()
+    {
+        var (model, _, second) = CreateWithRule();
+        _live.Data = _live.Data with { Song = Song() };
+        model.Tick(visible: false);
+        model.Toggle();
+        Assert.Equal(second, model.RunningId);
+        Assert.Equal("Por la regla", (string?)_discord.NextActivity()!["details"]);
+    }
+
+    private sealed class FakeLive : ILiveSource
+    {
+        public LiveData Data { get; set; } = new(DateTimeOffset.Now);
+        public IReadOnlyCollection<string> Hidden { get; set; } = [];
+        // Como el de verdad, solo entrega lo que se le pide.
+        public MusicPlayer? WebPlayer { get; set; }
+        public LiveData Read(LiveNeeds needs)
+        {
+            Asked = needs;
+            return Data with { Song = needs.HasFlag(LiveNeeds.Song) ? Data.Song : null, Cover = needs.HasFlag(LiveNeeds.Cover) ? Data.Cover : null };
+        }
+        public LiveNeeds Asked { get; private set; }
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler

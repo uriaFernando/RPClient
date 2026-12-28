@@ -28,20 +28,9 @@
                                         </Grid.Clip>
                                         <Border Background="{DynamicResource CardButton}">
                                             <TextBlock Margin="6" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" FontSize="12"
-                                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="64" Foreground="{DynamicResource CardMuted}">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="{Binding LargeSource}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding LargeSource}" Value="">
-                                                                <Setter Property="Text" Value="Añadir imagen" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
+                                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="64" Foreground="{DynamicResource CardMuted}" Text="{Binding CardLargeLabel}" />
                                         </Border>
-                                        <c:CardImage Address="{Binding LargeSource}" ApplicationId="{Binding ApplicationId, Mode=OneWay}" />
+                                        <c:CardImage Address="{Binding CardLargeSource}" ApplicationId="{Binding ApplicationId, Mode=OneWay}" />
                                     </Grid>
                                 </RadioButton>
                                 <RadioButton Style="{StaticResource Part}" Width="32" Height="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"
@@ -51,10 +40,10 @@
                                         <Ellipse Fill="{DynamicResource Card}" />
                                         <Ellipse Margin="3" Fill="{DynamicResource CardButton}" />
                                         <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource CardMuted}" Visibility="{Binding SmallSource, Converter={StaticResource Show}, ConverterParameter=not}" />
+                                                   Foreground="{DynamicResource CardMuted}" Visibility="{Binding CardSmallSource, Converter={StaticResource Show}, ConverterParameter=not}" />
                                         <TextBlock Text="&#xE8B9;" FontFamily="{StaticResource Icons}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource CardMuted}" Visibility="{Binding SmallSource, Converter={StaticResource Show}}" />
-                                        <c:CardImage Width="26" Height="26" Address="{Binding SmallSource}" ApplicationId="{Binding ApplicationId, Mode=OneWay}">
+                                                   Foreground="{DynamicResource CardMuted}" Visibility="{Binding CardSmallSource, Converter={StaticResource Show}}" />
+                                        <c:CardImage Width="26" Height="26" Address="{Binding CardSmallSource}" ApplicationId="{Binding ApplicationId, Mode=OneWay}">
                                             <c:CardImage.Clip>
                                                 <EllipseGeometry Center="13,13" RadiusX="13" RadiusY="13" />
                                             </c:CardImage.Clip>
@@ -172,7 +161,7 @@
                     <TextBlock Style="{StaticResource Title}" Text="{Binding Editor.PartTitle}" Margin="0,0,0,18" />
 
                     <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Activity}">
-                        <Border Padding="1,2" Margin="0,0,0,18" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}">
+                        <Border Padding="1,2" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}">
                             <UniformGrid Rows="1" AutomationProperties.Name="Tipo de actividad">
                                 <RadioButton Style="{StaticResource Segment}" Content="Jugando" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Playing}" />
                                 <RadioButton Style="{StaticResource Segment}" Content="Escuchando" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Listening}" />
@@ -180,7 +169,8 @@
                                 <RadioButton Style="{StaticResource Segment}" Content="Compitiendo" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Competing}" />
                             </UniformGrid>
                         </Border>
-                        <c:Field Label="Nombre visible" Text="{Binding DisplayName}" Placeholder="{Binding ApplicationName}" Error="{Binding Errors[DisplayName]}"
+                        <TextBlock Style="{StaticResource Small}" Margin="0,6,0,18" TextWrapping="Wrap" Text="{Binding TypeOrder}" />
+                        <c:Field Label="Nombre visible" Text="{Binding DisplayName}" Placeholder="{Binding ApplicationName}" Error="{Binding Errors[DisplayName]}" Warning="{Binding Warnings[DisplayName]}" CanInsert="True"
                                  Hint="Si lo dejas vacío, se usa el de tu aplicación." />
                         <TextBlock Text="Aplicación de Discord" Margin="0,0,0,6" />
                         <ComboBox Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Aplicación de Discord" DisplayMemberPath="Name" SelectedValuePath="Id"
@@ -189,16 +179,30 @@
                     </StackPanel>
 
                     <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Details}">
-                        <c:Field Label="Texto" Text="{Binding Details}" Placeholder="Qué estás haciendo" Error="{Binding Errors[Details]}" />
-                        <c:Field Label="Enlace al pulsarlo" Text="{Binding DetailsUrl}" Placeholder="https://" Error="{Binding Errors[DetailsUrl]}" Warning="{Binding Warnings[DetailsUrl]}"
+                        <c:Field Label="Texto" Text="{Binding Details}" Placeholder="Qué estás haciendo" Error="{Binding Errors[Details]}" Warning="{Binding Warnings[Details]}" CanInsert="True" />
+                        <ContentControl Content="{Binding MoreDetails}" ContentTemplate="{StaticResource Alternatives}" Focusable="False" />
+                        <DockPanel Margin="0,0,0,18" Visibility="{Binding MoreDetails.HasItems, Converter={StaticResource Show}}">
+                            <ComboBox DockPanel.Dock="Right" Width="150" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Cada cuánto se cambia" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                      ItemsSource="{Binding RotationTimes, Mode=OneTime}" SelectedValue="{Binding RotationSeconds}" />
+                            <TextBlock Text="Cambiar cada" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding DetailsUrl}" Placeholder="https://" CanInsert="True" IsLink="True" Error="{Binding Errors[DetailsUrl]}" Warning="{Binding Warnings[DetailsUrl]}"
                                  RemoveCommand="{Binding Remove}" RemoveParameter="DetailsUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowDetailsUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir otro texto" Command="{Binding MoreDetails.Add}" Visibility="{Binding MoreDetails.CanAdd, Converter={StaticResource Show}}" />
                         <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="DetailsUrl" Visibility="{Binding ShowDetailsUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
                     </StackPanel>
 
                     <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=State}">
-                        <c:Field Label="Texto" Text="{Binding State}" Placeholder="Algo más de contexto" Error="{Binding Errors[State]}" />
-                        <c:Field Label="Enlace al pulsarlo" Text="{Binding StateUrl}" Placeholder="https://" Error="{Binding Errors[StateUrl]}" Warning="{Binding Warnings[StateUrl]}"
+                        <c:Field Label="Texto" Text="{Binding State}" Placeholder="Algo más de contexto" Error="{Binding Errors[State]}" Warning="{Binding Warnings[State]}" CanInsert="True" />
+                        <ContentControl Content="{Binding MoreState}" ContentTemplate="{StaticResource Alternatives}" Focusable="False" />
+                        <DockPanel Margin="0,0,0,18" Visibility="{Binding MoreState.HasItems, Converter={StaticResource Show}}">
+                            <ComboBox DockPanel.Dock="Right" Width="150" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Cada cuánto se cambia" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                      ItemsSource="{Binding RotationTimes, Mode=OneTime}" SelectedValue="{Binding RotationSeconds}" />
+                            <TextBlock Text="Cambiar cada" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding StateUrl}" Placeholder="https://" CanInsert="True" IsLink="True" Error="{Binding Errors[StateUrl]}" Warning="{Binding Warnings[StateUrl]}"
                                  RemoveCommand="{Binding Remove}" RemoveParameter="StateUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowStateUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir otro texto" Command="{Binding MoreState.Add}" Visibility="{Binding MoreState.CanAdd, Converter={StaticResource Show}}" />
                         <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="StateUrl" Visibility="{Binding ShowStateUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
                         <Border Margin="0,18,0,0" Padding="0,18,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
                             <StackPanel>
@@ -215,31 +219,55 @@
                     </StackPanel>
 
                     <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=LargeImage}">
-                        <c:Field Label="Imagen" Text="{Binding LargeSource}" Placeholder="logo o https://" Error="{Binding Errors[LargeImageSource]}" Warning="{Binding Warnings[LargeImageSource]}"
+                        <c:Field Label="{Binding LargeLabel}" Text="{Binding LargeSource}" Placeholder="logo o https://" Error="{Binding Errors[LargeImageSource]}" Warning="{Binding Warnings[LargeImageSource]}"
                                  Hint="El nombre de una imagen de tu aplicación o una URL pública." />
-                        <c:Field Label="Texto al pasar el ratón" Text="{Binding LargeText}" Error="{Binding Errors[LargeImageText]}"
+                        <ContentControl Content="{Binding MoreImages}" ContentTemplate="{StaticResource Alternatives}" Focusable="False" />
+                        <DockPanel Margin="0,0,0,18" Visibility="{Binding MoreImages.HasItems, Converter={StaticResource Show}}">
+                            <ComboBox DockPanel.Dock="Right" Width="150" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Cada cuánto se cambia" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                      ItemsSource="{Binding RotationTimes, Mode=OneTime}" SelectedValue="{Binding RotationSeconds}" />
+                            <TextBlock Text="Cambiar cada" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <c:Field Label="Texto al pasar el ratón" Text="{Binding LargeText}" Error="{Binding Errors[LargeImageText]}" Warning="{Binding Warnings[LargeImageText]}" CanInsert="True"
                                  RemoveCommand="{Binding Remove}" RemoveParameter="LargeText" RemoveLabel="Quitar texto" Visibility="{Binding ShowLargeText, Converter={StaticResource Show}}" />
-                        <c:Field Label="Enlace al pulsarlo" Text="{Binding LargeUrl}" Placeholder="https://" Error="{Binding Errors[LargeImageUrl]}"
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding LargeUrl}" Placeholder="https://" CanInsert="True" IsLink="True" Error="{Binding Errors[LargeImageUrl]}"
                                  RemoveCommand="{Binding Remove}" RemoveParameter="LargeUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowLargeUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir otra imagen" Command="{Binding MoreImages.Add}" Visibility="{Binding MoreImages.CanAdd, Converter={StaticResource Show}}" />
                         <Button Style="{StaticResource Link}" Content="Añadir texto al pasar el ratón" Command="{Binding Reveal}" CommandParameter="LargeText" Visibility="{Binding ShowLargeText, Converter={StaticResource Show}, ConverterParameter=not}" />
                         <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="LargeUrl" Visibility="{Binding ShowLargeUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
+                        <Border Margin="0,18,0,0" Padding="0,18,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+                            <StackPanel>
+                                <TextBlock Text="Mientras suena música, mostrar" Margin="0,0,0,6" />
+                                <ComboBox Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Qué mostrar mientras suena música" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                          ItemsSource="{Binding LiveImages, Mode=OneTime}" SelectedValue="{Binding LargeLive}" />
+                                <TextBlock Style="{StaticResource Small}" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding LargeLiveHint}" Visibility="{Binding LargeLiveHint, Converter={StaticResource Show}}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=SmallImage}">
-                        <c:Field Label="Imagen" Text="{Binding SmallSource}" Placeholder="logo o https://" Error="{Binding Errors[SmallImageSource]}" Warning="{Binding Warnings[SmallImageSource]}"
+                        <c:Field Label="{Binding SmallLabel}" Text="{Binding SmallSource}" Placeholder="logo o https://" Error="{Binding Errors[SmallImageSource]}" Warning="{Binding Warnings[SmallImageSource]}"
                                  Hint="El nombre de una imagen de tu aplicación o una URL pública." />
-                        <c:Field Label="Texto al pasar el ratón" Text="{Binding SmallText}" Error="{Binding Errors[SmallImageText]}"
+                        <c:Field Label="Texto al pasar el ratón" Text="{Binding SmallText}" Error="{Binding Errors[SmallImageText]}" Warning="{Binding Warnings[SmallImageText]}" CanInsert="True"
                                  RemoveCommand="{Binding Remove}" RemoveParameter="SmallText" RemoveLabel="Quitar texto" Visibility="{Binding ShowSmallText, Converter={StaticResource Show}}" />
-                        <c:Field Label="Enlace al pulsarlo" Text="{Binding SmallUrl}" Placeholder="https://" Error="{Binding Errors[SmallImageUrl]}"
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding SmallUrl}" Placeholder="https://" CanInsert="True" IsLink="True" Error="{Binding Errors[SmallImageUrl]}"
                                  RemoveCommand="{Binding Remove}" RemoveParameter="SmallUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowSmallUrl, Converter={StaticResource Show}}" />
                         <Button Style="{StaticResource Link}" Content="Añadir texto al pasar el ratón" Command="{Binding Reveal}" CommandParameter="SmallText" Visibility="{Binding ShowSmallText, Converter={StaticResource Show}, ConverterParameter=not}" />
                         <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="SmallUrl" Visibility="{Binding ShowSmallUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
+                        <Border Margin="0,18,0,0" Padding="0,18,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+                            <StackPanel>
+                                <TextBlock Text="Mientras suena música, mostrar" Margin="0,0,0,6" />
+                                <ComboBox Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Qué mostrar mientras suena música" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                          ItemsSource="{Binding LiveImages, Mode=OneTime}" SelectedValue="{Binding SmallLive}" />
+                                <TextBlock Style="{StaticResource Small}" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding SmallLiveHint}" Visibility="{Binding SmallLiveHint, Converter={StaticResource Show}}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Time}">
                         <RadioButton Style="{StaticResource Option}" Content="Desde que activo el perfil" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=SinceApplied}" />
                         <RadioButton Style="{StaticResource Option}" Content="Desde que se conecta Discord" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=SinceConnected}" />
                         <RadioButton Style="{StaticResource Option}" Content="La hora actual" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=TimeOfDay}" />
+                        <RadioButton Style="{StaticResource Option}" Content="Lo que dura la canción" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Song}" />
                         <RadioButton Style="{StaticResource Option}" Content="Entre dos fechas" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Custom}" />
                         <RadioButton Style="{StaticResource Option}" Content="Sin indicar" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Automatic}" />
                         <StackPanel Margin="0,16,0,0" Visibility="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Custom}">
@@ -272,8 +300,8 @@
                                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" FontSize="12" Content="&#xE711;" Command="{Binding Remove}" AutomationProperties.Name="{Binding RemoveLabel}" />
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         </DockPanel>
-                                        <c:Field Label="Texto" Margin="0,0,0,12" Text="{Binding Label}" Error="{Binding LabelError}" />
-                                        <c:Field Label="Enlace" Text="{Binding Url}" Placeholder="https://" Error="{Binding UrlError}" />
+                                        <c:Field Label="Texto" Margin="0,0,0,12" Text="{Binding Label}" Error="{Binding LabelError}" CanInsert="True" />
+                                        <c:Field Label="Enlace" Text="{Binding Url}" Placeholder="https://" CanInsert="True" IsLink="True" Error="{Binding UrlError}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

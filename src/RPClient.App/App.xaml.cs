@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using RPClient.App.Controls;
 using RPClient.App.ViewModels;
+using RPClient.Core.Live;
 using RPClient.Core.Storage;
 using RPClient.Discord;
 using RPClient.Windows;
@@ -15,6 +17,8 @@ public partial class App : Application
     private MainViewModel? _model;
     private MainWindow? _window;
     private TrayIcon? _tray;
+    private Shortcuts? _shortcuts;
+    private DispatcherTimer? _clock;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -36,7 +40,7 @@ public partial class App : Application
         _service = new();
         try
         {
-            _model = new(AppPaths.Default, _service, new(Environment.ProcessPath!), action => Dispatcher.BeginInvoke(action), id => portal.GetNameAsync(id));
+            _model = new(AppPaths.Default, _service, new SongCatalog(new SystemMonitor(), http), new(Environment.ProcessPath!), action => Dispatcher.BeginInvoke(action), id => portal.GetNameAsync(id));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -51,13 +55,22 @@ public partial class App : Application
         _model.AttentionRequired += _window.ShowAndActivate;
         _instance.ActivationRequested += () => Dispatcher.BeginInvoke(_window.ShowAndActivate);
 
+        _shortcuts = new(_model);
+        Field.ReadLive = () => _model.Data;
+
         if (!e.Args.Contains(StartupRegistration.MinimizedArgument)) _window.Show();
         _model.ResumeLast();
+        // También cuenta con la ventana oculta: las reglas y los datos en vivo siguen funcionando.
+        _clock = new() { Interval = TimeSpan.FromSeconds(1) };
+        _clock.Tick += (_, _) => _model.Tick(_window.IsVisible);
+        _clock.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
+        _clock?.Stop();
+        _shortcuts?.Dispose();
         _tray?.Dispose();
         _model?.Flush();
         // Al desconectarse, Discord retira la presencia.

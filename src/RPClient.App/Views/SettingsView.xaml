@@ -1,6 +1,7 @@
 <UserControl x:Class="RPClient.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:RPClient.App.Controls">
     <UserControl.Resources>
         <Style x:Key="Row" TargetType="Border">
             <Setter Property="MinHeight" Value="52" />
@@ -44,6 +45,52 @@
                     <CheckBox Style="{StaticResource Switch}" Content="Seguir en la bandeja al cerrar la ventana" IsChecked="{Binding CloseToTray}" />
                 </Border>
     
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="Atajos de teclado" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,4" Text="Funcionan desde cualquier programa. Pulsa la combinación en el campo; con Supr se quita." />
+                <Border Style="{StaticResource Row}">
+                    <DockPanel>
+                        <c:ShortcutBox DockPanel.Dock="Right" Style="{StaticResource Input}" Width="180" Tag="Sin atajo" VerticalAlignment="Center" Shortcut="{Binding ToggleShortcut}" AutomationProperties.Name="Atajo para activar o detener" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Activar o detener" />
+                            <TextBlock Style="{StaticResource Problem}" FontSize="12" Text="{Binding ToggleShortcutError}" Visibility="{Binding ToggleShortcutError, Converter={StaticResource Show}}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Row}">
+                    <DockPanel>
+                        <c:ShortcutBox DockPanel.Dock="Right" Style="{StaticResource Input}" Width="180" Tag="Sin atajo" VerticalAlignment="Center" Shortcut="{Binding NextShortcut}" AutomationProperties.Name="Atajo para pasar al siguiente perfil" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Pasar al siguiente perfil" />
+                            <TextBlock Style="{StaticResource Problem}" FontSize="12" Text="{Binding NextShortcutError}" Visibility="{Binding NextShortcutError, Converter={StaticResource Show}}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="Programas que nunca se muestran" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,4" Text="No aparecerán como programa en uso ni se leerá la música que suene en ellos." />
+                <ItemsControl ItemsSource="{Binding HiddenPrograms}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Row}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Quitar" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat=Quitar {0}}"
+                                            Command="{Binding DataContext.ShowProgram, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Style="{StaticResource Link}" Margin="0,8,0,0" Content="Añadir programa" Click="OnHideProgram" />
+
+                <TextBlock Style="{StaticResource Section}" Margin="0,32,0,0" Text="Música en el navegador" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,8" TextWrapping="Wrap" Text="La plataforma se reconoce por el título de la pestaña. Si suena en segundo plano o en un panel lateral, puede no saberse." />
+                <DockPanel>
+                    <ComboBox DockPanel.Dock="Right" Width="180" Height="36" BorderBrush="{DynamicResource Edge}" DisplayMemberPath="Name" SelectedValuePath="Value" ItemsSource="{Binding WebPlayers, Mode=OneTime}" SelectedValue="{Binding WebPlayer}"
+                              AutomationProperties.Name="Plataforma que se supone si no se reconoce" />
+                    <TextBlock VerticalAlignment="Center" Text="Si no se reconoce, suponer que es" />
+                </DockPanel>
+
                 <TextBlock Style="{StaticResource Section}" Margin="0,32,0,8" Text="Varias cuentas" />
                 <DockPanel>
                     <ComboBox DockPanel.Dock="Right" Width="180" Height="36" BorderBrush="{DynamicResource Edge}" DisplayMemberPath="Name" ItemsSource="{Binding Pipes}" SelectedItem="{Binding Pipe}"

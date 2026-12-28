@@ -1,0 +1,90 @@
+<UserControl x:Class="RPClient.App.Views.AutomationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="{DynamicResource Stage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Width="600" Margin="0,32" DataContext="{Binding Automation}">
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsEnabled}" AutomationProperties.Name="Cambiar de perfil automáticamente">
+                    <TextBlock Text="Cambiar de perfil automáticamente" FontSize="16" FontWeight="SemiBold" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,56,20" Text="Con la presencia activa, muestra el perfil de la primera regla que se cumpla." />
+
+                <ItemsControl ItemsSource="{Binding Rules}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="0,0,0,10" Padding="16,14,8,14" CornerRadius="8" Background="{DynamicResource Panel}" BorderThickness="1" BorderBrush="{DynamicResource Line}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="76" />
+                                        <ColumnDefinition Width="176" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="80" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Cuando" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Column="1" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Cuándo se aplica" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                              ItemsSource="{Binding DataContext.Triggers, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedValue="{Binding Trigger}" />
+                                    <Button Grid.Column="2" Style="{StaticResource Outlined}" Margin="8,0,0,0" HorizontalAlignment="Left" Click="OnChooseProgram"
+                                            Visibility="{Binding Trigger, Converter={StaticResource Is}, ConverterParameter=Program}" AutomationProperties.Name="{Binding ProgramName, StringFormat=Programa: {0}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding ProgramName}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10" Margin="8,2,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" Visibility="{Binding Trigger, Converter={StaticResource Is}, ConverterParameter=Idle}">
+                                        <TextBlock Text="durante" VerticalAlignment="Center" />
+                                        <TextBox Style="{StaticResource Input}" Width="56" Margin="8,0" MaxLength="4" AutomationProperties.Name="Minutos sin usar el equipo" Text="{Binding Minutes, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="minutos" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" Visibility="{Binding Trigger, Converter={StaticResource Is}, ConverterParameter=Schedule}">
+                                        <TextBlock Text="de" VerticalAlignment="Center" />
+                                        <TextBox Style="{StaticResource Input}" Width="64" Margin="8,0" MaxLength="5" Tag="09:00" AutomationProperties.Name="Hora de inicio" Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="a" VerticalAlignment="Center" />
+                                        <TextBox Style="{StaticResource Input}" Width="64" Margin="8,0" MaxLength="5" Tag="17:00" AutomationProperties.Name="Hora de fin" Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Row="1" Grid.Column="1" Height="36" Margin="0,8,0,0" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Días" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                              ItemsSource="{Binding DataContext.DayOptions, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedValue="{Binding Days}"
+                                              Visibility="{Binding Trigger, Converter={StaticResource Is}, ConverterParameter=Schedule}" />
+                                    <TextBlock Grid.Row="2" Text="mostrar" Margin="0,8,0,0" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Row="2" Grid.Column="1" Height="36" Margin="0,8,0,0" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Perfil que se muestra" DisplayMemberPath="Name"
+                                              ItemsSource="{Binding DataContext.Profiles, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Profile}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Problem}" Margin="0,8,8,0" Text="{Binding Problem}" Visibility="{Binding Problem, Converter={StaticResource Show}}" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Style="{StaticResource IconButton}" FontSize="12" Content="&#xE70E;" Command="{Binding MoveUp}" AutomationProperties.Name="Dar más prioridad"
+                                                Visibility="{Binding IsFirst, Converter={StaticResource Show}, ConverterParameter=not}" />
+                                        <Button Style="{StaticResource IconButton}" FontSize="12" Content="&#xE711;" Command="{Binding Remove}" AutomationProperties.Name="Quitar la regla" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Style="{StaticResource Link}" Content="Añadir regla" Command="{Binding AddRule}" />
+
+                <Border Margin="0,24,0,0" Padding="0,16,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Visibility="{Binding HasRules, Converter={StaticResource Show}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <ComboBox DockPanel.Dock="Right" Width="200" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Qué se muestra si no se cumple ninguna regla" DisplayMemberPath="Name" SelectedValuePath="Value"
+                                      ItemsSource="{Binding Otherwise, Mode=OneTime}" SelectedValue="{Binding ShowWithoutRule}" />
+                            <TextBlock VerticalAlignment="Center" Text="Si no se cumple ninguna, mostrar" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0" Text="Con «Nada», Discord vuelve a mostrar tu actividad normal, por ejemplo al acabar la música." />
+                    </StackPanel>
+                </Border>
+
+                <Border Margin="0,20,0,0" Padding="16,10,8,10" CornerRadius="8" Background="{DynamicResource Panel}" BorderThickness="1" BorderBrush="{DynamicResource Line}"
+                        Visibility="{Binding NeedsStart, Converter={StaticResource Show}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Activar" Command="{Binding Start}" />
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="La presencia está detenida, así que las reglas no actúan." />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

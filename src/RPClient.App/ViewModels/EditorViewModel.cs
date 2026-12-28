@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using RPClient.Core.Live;
 using RPClient.Core.Profiles;
 using RPClient.Core.Validation;
 
@@ -34,6 +35,9 @@ public sealed class PartErrors(IEnumerable<ValidationIssue> errors)
     public bool this[string part] => _parts.Contains(Enum.Parse<CardPart>(part));
 }
 
+/// <summary>Qué sustituye a una imagen mientras suena música.</summary>
+public enum LiveImage { None, Cover, Logo }
+
 public sealed class ButtonViewModel(EditorViewModel editor, ProfileButton button) : Observable
 {
     private string _label = button.Label;
@@ -44,12 +48,60 @@ public sealed class ButtonViewModel(EditorViewModel editor, ProfileButton button
     public string RemoveLabel => $"Quitar el botón {Index + 1}";
     public string Label { get => _label; set { if (Set(ref _label, value)) editor.CommitButtons(); } }
     public string Url { get => _url; set { if (Set(ref _url, value)) editor.CommitButtons(); } }
-    public string CardLabel => string.IsNullOrWhiteSpace(Label) ? "Botón sin texto" : Label;
+    public string CardLabel => string.IsNullOrWhiteSpace(Label) ? "Botón sin texto" : editor.RenderLabel(Label);
+    public void RefreshCard() => Raise(nameof(CardLabel));
     public string? LabelError => editor.Errors[$"Buttons{Index}Label"];
     public string? UrlError => editor.Errors[$"Buttons{Index}Url"];
     public Command Remove => new(() => editor.RemoveButton(this));
     public ProfileButton Value => new(Label, Url);
     public void Refresh() => RaiseAll();
+}
+
+/// <summary>Un texto o una imagen que se turna con el principal.</summary>
+public sealed class AlternativeViewModel(EditorViewModel editor, AlternativeList list, string text) : Observable
+{
+    private string _text = text;
+
+    private int Index => list.Items.IndexOf(this);
+    public string Text { get => _text; set { if (Set(ref _text, value)) editor.CommitAlternatives(list, Index + 1); } }
+    public string Label => $"{list.Noun} {Index + 2}";
+    public string RemoveLabel => $"Quitar {Label.ToLowerInvariant()}";
+    public string? Error => editor.Errors[$"{list.Field}Rotation{Index}"];
+    public string? Warning => editor.Warnings[$"{list.Field}Rotation{Index}"];
+    public Command Remove => new(() => { list.Items.Remove(this); editor.CommitAlternatives(list, 0); });
+    public void Refresh() => RaiseAll();
+}
+
+/// <summary>Las alternativas de un campo.</summary>
+/// <param name="profileField">Campo del perfil, como lo nombra el validador.</param>
+public sealed class AlternativeList(EditorViewModel editor, string profileField, string noun) : Observable
+{
+    private const int Max = 9;
+
+    public string Field => profileField;
+    public string Noun => noun;
+    public ObservableCollection<AlternativeViewModel> Items { get; } = [];
+    public bool HasItems => Items.Count > 0;
+    /// <summary>Las imágenes no admiten datos en vivo: tienen que existir de antemano.</summary>
+    public bool CanInsert => profileField != nameof(PresenceProfile.LargeImage);
+    public bool CanAdd => Items.Count < Max;
+    public IReadOnlyList<string> Values => [.. Items.Select(i => i.Text)];
+
+    /// <summary>Cuál se enseña en la tarjeta mientras se edita: 0 es la principal.</summary>
+    public int Edited { get; set; }
+
+    public Command Add => new(() =>
+    {
+        if (!CanAdd) return;
+        Items.Add(new(editor, this, ""));
+        editor.CommitAlternatives(this, 0);
+    });
+
+    public void Refresh()
+    {
+        RaiseAll();
+        foreach (var item in Items) item.Refresh();
+    }
 }
 
 /// <summary>Edición de un perfil. Cada cambio genera una copia nueva del perfil y vuelve a validarla.</summary>
@@ -61,6 +113,9 @@ public sealed class EditorViewModel : Observable
     private readonly HashSet<string> _revealed = [];
     private CardPart _part = CardPart.Details;
     private CardTimeText _time = new(null);
+    private LiveData _data = new(DateTimeOffset.Now);
+    private int? _turn;
+    private PresenceProfile _rendered;
     private string _startTime;
     private string _endTime;
 
@@ -71,6 +126,13 @@ public sealed class EditorViewModel : Observable
         _startTime = FormatTime(profile.Timestamps.Start);
         _endTime = FormatTime(profile.Timestamps.End);
         Buttons = [.. profile.Buttons.Select(b => new ButtonViewModel(this, b))];
+        MoreDetails = new(this, nameof(PresenceProfile.Details), "Texto");
+        MoreState = new(this, nameof(PresenceProfile.State), "Texto");
+        MoreImages = new(this, nameof(PresenceProfile.LargeImage), "Imagen");
+        Fill(MoreDetails, profile.Rotation.Details);
+        Fill(MoreState, profile.Rotation.State);
+        Fill(MoreImages, profile.Rotation.Images);
+        _rendered = Render();
         (Issues, Errors, Warnings, PartErrors) = Check(profile);
     }
 
@@ -104,13 +166,42 @@ public sealed class EditorViewModel : Observable
     // --- Campos del perfil ---
 
     public ActivityType Type { get => Profile.Type; set => Update(Profile with { Type = value }); }
+    /// <summary>Discord no deja elegir la prioridad: ordena por tipo y, si coincide, pone antes lo más reciente.</summary>
+    public string TypeOrder => Type switch
+    {
+        ActivityType.Competing => "Discord la coloca por encima de tus demás actividades.",
+        ActivityType.Playing => "Discord la coloca por encima de lo que escuchas o ves. De varias «Jugando», solo muestra una.",
+        _ => "Discord la coloca por debajo de «Jugando» y «Compitiendo».",
+    };
     public StatusDisplay StatusDisplay { get => Profile.StatusDisplay; set => Update(Profile with { StatusDisplay = value }); }
     public string DisplayName { get => Profile.DisplayName; set => Update(Profile with { DisplayName = value }); }
-    public string Details { get => Profile.Details; set => Update(Profile with { Details = value }); }
+    public string Details { get => Profile.Details; set { MoreDetails.Edited = 0; Update(Profile with { Details = value }); } }
     public string DetailsUrl { get => Profile.DetailsUrl; set => Update(Profile with { DetailsUrl = value }); }
-    public string State { get => Profile.State; set => Update(Profile with { State = value }); }
+    public string State { get => Profile.State; set { MoreState.Edited = 0; Update(Profile with { State = value }); } }
     public string StateUrl { get => Profile.StateUrl; set => Update(Profile with { StateUrl = value }); }
-    public string LargeSource { get => Profile.LargeImage.Source; set => Update(Profile with { LargeImage = Profile.LargeImage with { Source = value } }); }
+    public string LargeSource { get => Profile.LargeImage.Source; set { MoreImages.Edited = 0; Update(Profile with { LargeImage = Profile.LargeImage with { Source = value } }); } }
+    public IReadOnlyList<Choice<LiveImage>> LiveImages { get; } =
+    [
+        new(LiveImage.None, "La misma imagen"),
+        new(LiveImage.Cover, "La carátula"),
+        new(LiveImage.Logo, "El logo del reproductor"),
+    ];
+    public LiveImage LargeLive { get => LiveOf(Profile.LargeImage); set => Update(Profile with { LargeImage = WithLive(Profile.LargeImage, value) }); }
+    public LiveImage SmallLive { get => LiveOf(Profile.SmallImage); set => Update(Profile with { SmallImage = WithLive(Profile.SmallImage, value) }); }
+    public string LargeLabel => LabelOf(LargeLive);
+    public string SmallLabel => LabelOf(SmallLive);
+    public string? LargeLiveHint => HintOf(LargeLive);
+    public string? SmallLiveHint => HintOf(SmallLive);
+
+    private static LiveImage LiveOf(ProfileImage image) => image.SongCover ? LiveImage.Cover : image.PlayerLogo ? LiveImage.Logo : LiveImage.None;
+    private static ProfileImage WithLive(ProfileImage image, LiveImage live) => image with { SongCover = live == LiveImage.Cover, PlayerLogo = live == LiveImage.Logo };
+    private static string LabelOf(LiveImage live) => live switch { LiveImage.Cover => "Imagen si no hay carátula", LiveImage.Logo => "Imagen si no hay logo", _ => "Imagen" };
+    private static string? HintOf(LiveImage live) => live switch
+    {
+        LiveImage.Cover => "Se busca en Deezer con el título y el artista.",
+        LiveImage.Logo => "Reconoce Spotify, YouTube Music, YouTube, Apple Music, Deezer, SoundCloud y Amazon Music.",
+        _ => null,
+    };
     public string LargeText { get => Profile.LargeImage.Text; set => Update(Profile with { LargeImage = Profile.LargeImage with { Text = value } }); }
     public string LargeUrl { get => Profile.LargeImage.Url; set => Update(Profile with { LargeImage = Profile.LargeImage with { Url = value } }); }
     public string SmallSource { get => Profile.SmallImage.Source; set => Update(Profile with { SmallImage = Profile.SmallImage with { Source = value } }); }
@@ -200,10 +291,43 @@ public sealed class EditorViewModel : Observable
         CommitButtons();
     }
 
+    /// <summary>Si faltan los datos, el botón no se vería en Discord; aquí se deja tal como está escrito.</summary>
+    internal string RenderLabel(string label) => FirstWithText(TextTemplate.Render(label, _data, ProfileValidator.MaxButtonLabel), label);
+
     internal void CommitButtons()
     {
         Update(Profile with { Buttons = [.. Buttons.Select(b => b.Value)] });
         foreach (var button in Buttons) button.Refresh();
+    }
+
+    // --- Alternativas que se turnan ---
+
+    public AlternativeList MoreDetails { get; }
+    public AlternativeList MoreState { get; }
+    public AlternativeList MoreImages { get; }
+
+    public IReadOnlyList<Choice<int>> RotationTimes { get; } =
+        [new(15, "15 segundos"), new(30, "30 segundos"), new(60, "1 minuto"), new(300, "5 minutos"), new(600, "10 minutos"), new(1800, "30 minutos")];
+
+    /// <summary>Null llega si el archivo tiene una duración que no está en la lista, y se conserva.</summary>
+    public int? RotationSeconds
+    {
+        get => Profile.Rotation.Seconds;
+        set { if (value is { } seconds) Update(Profile with { Rotation = Profile.Rotation with { Seconds = seconds } }); }
+    }
+
+    internal void CommitAlternatives(AlternativeList list, int edited)
+    {
+        list.Edited = edited;
+        Update(Profile with
+        {
+            Rotation = Profile.Rotation with { Details = MoreDetails.Values, State = MoreState.Values, Images = MoreImages.Values },
+        });
+    }
+
+    private void Fill(AlternativeList list, IReadOnlyList<string> values)
+    {
+        foreach (var value in values) list.Items.Add(new(this, list, value));
     }
 
     // --- Tarjeta ---
@@ -217,22 +341,26 @@ public sealed class EditorViewModel : Observable
     };
 
     public string ApplicationName => _applicationName(Profile.ApplicationId) ?? "Tu aplicación";
-    public string CardName => IsBlank(DisplayName) ? ApplicationName : DisplayName;
-    public bool HasDetails => !IsBlank(Details);
-    public string CardDetails => HasDetails ? Details : "Añadir detalles";
-    public bool HasState => !IsBlank(State) || ShowParty;
+    public string CardName => IsBlank(_rendered.DisplayName) ? ApplicationName : _rendered.DisplayName;
+    public bool HasDetails => !IsBlank(_rendered.Details);
+    // Un dato sin valor no se vería en Discord; aquí se deja escrito, atenuado, para que se sepa que está.
+    public string CardDetails => FirstWithText(_rendered.Details, Pick(Details, MoreDetails), "Añadir detalles");
+    public bool HasState => !IsBlank(_rendered.State) || ShowParty;
+    public string CardLargeSource => _rendered.LargeImage.Source;
+    public string CardLargeLabel => FirstWithText(CardLargeSource, LargeLive switch { LiveImage.Cover => "Sin carátula", LiveImage.Logo => "Sin logo", _ => "Añadir imagen" });
+    public string CardSmallSource => _rendered.SmallImage.Source;
 
     public string CardState
     {
         get
         {
             var party = Profile.Party is { } p ? $"({p.Size} de {p.Max})" : "";
-            var text = $"{State.Trim()} {party}".Trim();
-            return text.Length > 0 ? text : "Añadir estado";
+            var text = $"{_rendered.State.Trim()} {party}".Trim();
+            return FirstWithText(text, Pick(State, MoreState), "Añadir estado");
         }
     }
 
-    public string CardTimeText => _time.Text ?? "Tiempo sin indicar";
+    public string CardTimeText => _time.Text ?? (TimeMode == TimestampMode.Song ? "Cuando suene música" : "Tiempo sin indicar");
     public bool HasTime => _time.Text is not null;
     public bool HasProgress => _time.Progress is not null;
     public double Progress => _time.Progress ?? 0;
@@ -241,15 +369,27 @@ public sealed class EditorViewModel : Observable
     {
         get
         {
-            var chosen = StatusDisplay switch { StatusDisplay.Details => Details, StatusDisplay.State => State, _ => CardName };
+            var chosen = StatusDisplay switch { StatusDisplay.Details => _rendered.Details, StatusDisplay.State => _rendered.State, _ => CardName };
             return $"{CardType} {(IsBlank(chosen) ? CardName : chosen)}";
         }
     }
 
-    /// <summary>Actualiza el contador de la tarjeta.</summary>
-    public void Tick(DateTimeOffset now, DateTimeOffset? appliedAt, DateTimeOffset? connectedAt)
+    /// <summary>Actualiza el contador y los datos en vivo de la tarjeta.</summary>
+    /// <param name="isPublished">Lo que se edita es lo que se está mostrando, así que las alternativas se turnan como en Discord.</param>
+    public void Tick(LiveData data, DateTimeOffset? shownAt, DateTimeOffset? connectedAt, bool isPublished)
     {
-        var time = CardTime.Describe(Profile, now, appliedAt, connectedAt);
+        _data = data;
+        _turn = isPublished && shownAt is { } start ? ProfileRenderer.GetTurn(Profile.Rotation, data.Now, start) : null;
+        var rendered = Render();
+        if (!rendered.HasSamePresenceAs(_rendered))
+        {
+            _rendered = rendered;
+            foreach (var name in new[] { nameof(CardName), nameof(CardDetails), nameof(HasDetails), nameof(CardState), nameof(HasState), nameof(CardLargeSource), nameof(CardLargeLabel), nameof(CardSmallSource), nameof(MemberListText) })
+                Raise(name);
+            foreach (var button in Buttons) button.RefreshCard();
+        }
+
+        var time = CardTime.Describe(rendered, data.Now, shownAt, connectedAt);
         if (time == _time) return;
         _time = time;
         Raise(nameof(CardTimeText));
@@ -284,7 +424,10 @@ public sealed class EditorViewModel : Observable
         }
         Profile = profile;
         (Issues, Errors, Warnings, PartErrors) = Check(profile);
+        _turn = null;
+        _rendered = Render();
         RaiseAll();
+        foreach (var list in new[] { MoreDetails, MoreState, MoreImages }) list.Refresh();
         Changed?.Invoke();
     }
 
@@ -294,6 +437,21 @@ public sealed class EditorViewModel : Observable
         var errors = issues.Where(i => i.Severity == IssueSeverity.Error).ToList();
         return (issues, new(errors), new(issues.Where(i => i.Severity == IssueSeverity.Warning)), new(errors));
     }
+
+    private PresenceProfile Render() => ProfileRenderer.Render(Profile with
+    {
+        Details = Pick(Details, MoreDetails),
+        State = Pick(State, MoreState),
+        LargeImage = Profile.LargeImage with { Source = Pick(LargeSource, MoreImages) },
+        Rotation = new(),
+    }, _data, _data.Now);
+
+    /// <summary>La alternativa a la que le toca o, mientras se edita, la última que se ha tocado.</summary>
+    private string Pick(string first, AlternativeList list) =>
+        _turn is { } turn ? ProfileRenderer.Pick(first, list.Values, turn)
+        : list.Edited > 0 && list.Edited <= list.Items.Count ? list.Items[list.Edited - 1].Text : first;
+
+    private static string FirstWithText(params string[] options) => options.First(o => !IsBlank(o));
 
     private bool IsRevealed(string field, string value) => value.Length > 0 || _revealed.Contains(field);
 

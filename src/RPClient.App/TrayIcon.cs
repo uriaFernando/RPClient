@@ -44,7 +44,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(CreateSwitch());
         menu.Items.Add(new Separator());
         foreach (var profile in _model.Profiles)
-            menu.Items.Add(Menus.Item(profile.Name, profile.Id == _model.LastUsedId ? Glyphs.Check : null, () => _model.ActivateProfile(profile.Id)));
+            menu.Items.Add(Menus.Item(profile.Name, profile.Id == _model.MarkedId ? Glyphs.Check : null, () => _model.ActivateProfile(profile.Id)));
         if (_model.Profiles.Count > 0) menu.Items.Add(new Separator());
         menu.Items.Add(Menus.Item("Abrir RPClient", null, _open));
         menu.Items.Add(Menus.Item("Salir", null, _exit));

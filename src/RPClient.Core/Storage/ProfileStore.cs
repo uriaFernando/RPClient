@@ -67,6 +67,9 @@ public sealed class ProfileStore(string directory)
         // RespectNullableAnnotations no comprueba los elementos de las listas.
         if (file.Profile.Buttons.Any(b => b is null))
             throw new JsonException("El perfil contiene un botón vacío.");
+        var rotation = file.Profile.Rotation;
+        if (rotation.Details.Concat(rotation.State).Concat(rotation.Images).Any(t => t is null))
+            throw new JsonException("El perfil contiene una alternativa vacía.");
         return file.Profile;
     }
 
