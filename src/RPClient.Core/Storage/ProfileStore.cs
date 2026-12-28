@@ -48,7 +48,7 @@ public sealed class ProfileStore(string directory)
         if (Directory.Exists(directory)) File.Delete(PathFor(id));
     }
 
-    public void Export(PresenceProfile profile, string path) =>
+    public static void Export(PresenceProfile profile, string path) =>
         JsonFile.Write(path, new ProfileFile(CurrentSchema, profile));
 
     /// <summary>Importa un perfil con un identificador nuevo, para no sobrescribir nunca uno existente.</summary>

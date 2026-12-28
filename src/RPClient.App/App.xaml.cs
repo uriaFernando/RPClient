@@ -113,7 +113,7 @@ public partial class App : Application
         _window.ShowAndActivate();
     }
 
-    /// <summary>Devuelve a Windows lo que se usó para abrir la aplicación o la ventana, cuando ya se ha soltado todo.</summary>
+    /// <summary>Devuelve a Windows lo que se usó para abrir la aplicación o la ventana, cuando ya no se usa.</summary>
     private void ReleaseMemory() => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
     {
         if (_window is not null) return;

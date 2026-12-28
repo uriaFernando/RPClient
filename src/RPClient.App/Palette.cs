@@ -42,7 +42,8 @@ public static class Palette
     {
         foreach (var (key, light, darkColor, highContrast) in Colors)
         {
-            var color = SystemParameters.HighContrast ? highContrast() : (Color)ColorConverter.ConvertFromString(dark ? darkColor : light);
+            var themed = dark ? darkColor : light;
+            var color = SystemParameters.HighContrast ? highContrast() : (Color)ColorConverter.ConvertFromString(themed);
             var brush = new SolidColorBrush(color);
             brush.Freeze();
             resources[key] = brush;

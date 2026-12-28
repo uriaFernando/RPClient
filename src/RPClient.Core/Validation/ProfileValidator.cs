@@ -28,46 +28,75 @@ public static class ProfileValidator
     // Discord no documenta el límite del nombre; es el que aplica discord-rpc-csharp.
     public const int MaxDisplayName = 256;
 
-    public static IReadOnlyList<ValidationIssue> Validate(PresenceProfile profile)
+    public static IReadOnlyList<ValidationIssue> Validate(PresenceProfile profile) => new Checker(profile).Run();
+
+    public static bool IsApplicationId(string value) =>
+        value.Trim() is { Length: >= 17 and <= 20 } id && id.All(char.IsAsciiDigit);
+
+    private static bool IsBlank(string value) => string.IsNullOrWhiteSpace(value);
+
+    private static bool IsWebUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    private static bool IsExpiringDiscordUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && uri.Host is ("cdn.discordapp.com" or "media.discordapp.net")
+        && uri.AbsolutePath.Contains("attachments/", StringComparison.Ordinal);
+
+    private sealed class Checker(PresenceProfile profile)
     {
-        var issues = new List<ValidationIssue>();
-        void Error(string field, string message) => issues.Add(new(field, IssueSeverity.Error, message));
-        void Warn(string field, string message) => issues.Add(new(field, IssueSeverity.Warning, message));
+        private readonly List<ValidationIssue> _issues = [];
 
-        if (string.IsNullOrWhiteSpace(profile.Name))
-            Error(nameof(profile.Name), Texts.ValidName);
+        public IReadOnlyList<ValidationIssue> Run()
+        {
+            CheckActivity();
+            CheckTexts();
+            CheckStatusDisplay();
+            CheckImage(nameof(profile.LargeImage), Texts.ValidLarge, profile.LargeImage);
+            CheckImage(nameof(profile.SmallImage), Texts.ValidSmall, profile.SmallImage);
+            CheckTimestamps();
+            CheckParty();
+            CheckButtons();
+            return _issues;
+        }
 
-        if (!IsApplicationId(profile.ApplicationId))
-            Error(nameof(profile.ApplicationId), Texts.ValidApplicationId);
+        private void Error(string field, string message) => _issues.Add(new(field, IssueSeverity.Error, message));
+        private void Warn(string field, string message) => _issues.Add(new(field, IssueSeverity.Warning, message));
 
-        if (!Enum.IsDefined(profile.Type))
-            Error(nameof(profile.Type), Texts.ValidType);
-        if (!Enum.IsDefined(profile.StatusDisplay))
-            Error(nameof(profile.StatusDisplay), Texts.ValidListInvalid);
+        private void CheckActivity()
+        {
+            if (string.IsNullOrWhiteSpace(profile.Name))
+                Error(nameof(profile.Name), Texts.ValidName);
+            if (!IsApplicationId(profile.ApplicationId))
+                Error(nameof(profile.ApplicationId), Texts.ValidApplicationId);
+            if (!Enum.IsDefined(profile.Type))
+                Error(nameof(profile.Type), Texts.ValidType);
+            if (!Enum.IsDefined(profile.StatusDisplay))
+                Error(nameof(profile.StatusDisplay), Texts.ValidListInvalid);
+            if (profile.DisplayName.Trim().Length > MaxDisplayName)
+                Error(nameof(profile.DisplayName), string.Format(Texts.ValidDisplayName, MaxDisplayName));
+        }
 
-        if (profile.DisplayName.Trim().Length > MaxDisplayName)
-            Error(nameof(profile.DisplayName), string.Format(Texts.ValidDisplayName, MaxDisplayName));
+        private void CheckTexts()
+        {
+            CheckText(nameof(profile.Details), Texts.Details, profile.Details);
+            CheckText(nameof(profile.State), Texts.PartState, profile.State);
+            CheckData(nameof(profile.DisplayName), profile.DisplayName);
+            CheckRotation();
+            CheckLinkedText(nameof(profile.DetailsUrl), Texts.ValidLinkOfDetails, profile.DetailsUrl, profile.Details);
+            CheckLinkedText(nameof(profile.StateUrl), Texts.ValidLinkOfState, profile.StateUrl, profile.State);
+        }
 
-        CheckText(nameof(profile.Details), Texts.Details, profile.Details);
-        CheckText(nameof(profile.State), Texts.PartState, profile.State);
-        CheckData(nameof(profile.DisplayName), profile.DisplayName);
-        CheckRotation(profile.Rotation);
-        CheckLinkedText(nameof(profile.DetailsUrl), Texts.ValidLinkOfDetails, profile.DetailsUrl, profile.Details);
-        CheckLinkedText(nameof(profile.StateUrl), Texts.ValidLinkOfState, profile.StateUrl, profile.State);
+        private void CheckStatusDisplay()
+        {
+            if (profile.StatusDisplay == StatusDisplay.Details && IsBlank(profile.Details))
+                Warn(nameof(profile.StatusDisplay), Texts.ValidListDetails);
+            if (profile.StatusDisplay == StatusDisplay.State && IsBlank(profile.State))
+                Warn(nameof(profile.StatusDisplay), Texts.ValidListState);
+        }
 
-        if (profile.StatusDisplay == StatusDisplay.Details && IsBlank(profile.Details))
-            Warn(nameof(profile.StatusDisplay), Texts.ValidListDetails);
-        if (profile.StatusDisplay == StatusDisplay.State && IsBlank(profile.State))
-            Warn(nameof(profile.StatusDisplay), Texts.ValidListState);
-
-        CheckImage(nameof(profile.LargeImage), Texts.ValidLarge, profile.LargeImage);
-        CheckImage(nameof(profile.SmallImage), Texts.ValidSmall, profile.SmallImage);
-        CheckTimestamps(profile);
-        CheckParty(profile);
-        CheckButtons(profile.Buttons);
-        return issues;
-
-        void CheckText(string field, string label, string value)
+        private void CheckText(string field, string label, string value)
         {
             var length = value.Trim().Length;
             if (length != 0 && length is (< MinText or > MaxText))
@@ -75,7 +104,7 @@ public static class ProfileValidator
             CheckData(field, value);
         }
 
-        void CheckData(string field, string value)
+        private void CheckData(string field, string value)
         {
             if (TextTemplate.HasBadDate(value))
                 Error(field, string.Format(Texts.ValidCountdown, TextTemplate.GetCountdown(DateTimeOffset.Now)));
@@ -83,16 +112,17 @@ public static class ProfileValidator
                 Warn(field, string.Format(Texts.ValidUnknownData, unknown));
         }
 
-        void CheckRotation(ProfileRotation rotation)
+        private void CheckRotation()
         {
+            var rotation = profile.Rotation;
             if (rotation.IsUsed && rotation.Seconds < ProfileRotation.MinSeconds)
                 Error(nameof(profile.Rotation), string.Format(Texts.ValidRotation, ProfileRotation.MinSeconds));
-            for (var i = 0; i < rotation.Details.Count; i++) CheckText($"{nameof(profile.Details)}.Rotation[{i}]", "Detalles", rotation.Details[i]);
-            for (var i = 0; i < rotation.State.Count; i++) CheckText($"{nameof(profile.State)}.Rotation[{i}]", "Estado", rotation.State[i]);
+            for (var i = 0; i < rotation.Details.Count; i++) CheckText($"{nameof(profile.Details)}.Rotation[{i}]", Texts.Details, rotation.Details[i]);
+            for (var i = 0; i < rotation.State.Count; i++) CheckText($"{nameof(profile.State)}.Rotation[{i}]", Texts.PartState, rotation.State[i]);
             for (var i = 0; i < rotation.Images.Count; i++) CheckSource($"{nameof(profile.LargeImage)}.Rotation[{i}]", Texts.ValidLarge, rotation.Images[i].Trim());
         }
 
-        void CheckSource(string field, string label, string source)
+        private void CheckSource(string field, string label, string source)
         {
             if (source.Length > MaxImageSource)
                 Error(field, string.Format(Texts.ValidImageLength, label, MaxImageSource));
@@ -102,7 +132,7 @@ public static class ProfileValidator
                 Warn(field, Texts.ValidImageExpires);
         }
 
-        void CheckUrl(string field, string label, string value, int max)
+        private void CheckUrl(string field, string label, string value, int max)
         {
             CheckData(field, value);
             if (TextTemplate.HasBadUrl(value))
@@ -119,7 +149,7 @@ public static class ProfileValidator
                     : string.Format(Texts.ValidLinkStart, label));
         }
 
-        void CheckLinkedText(string field, string label, string url, string text)
+        private void CheckLinkedText(string field, string label, string url, string text)
         {
             if (IsBlank(url)) return;
             CheckUrl(field, label, url, MaxLinkUrl);
@@ -127,7 +157,7 @@ public static class ProfileValidator
                 Warn(field, string.Format(Texts.ValidLinkNoText, label));
         }
 
-        void CheckImage(string field, string label, ProfileImage image)
+        private void CheckImage(string field, string label, ProfileImage image)
         {
             var source = image.Source.Trim();
             CheckText($"{field}.Text", string.Format(Texts.ValidImageText, label), image.Text);
@@ -144,37 +174,38 @@ public static class ProfileValidator
             CheckSource($"{field}.Source", label, source);
         }
 
-        void CheckTimestamps(PresenceProfile p)
+        private void CheckTimestamps()
         {
-            var t = p.Timestamps;
+            var t = profile.Timestamps;
             if (!Enum.IsDefined(t.Mode))
-                Error(nameof(p.Timestamps), Texts.ValidTimeMode);
+                Error(nameof(profile.Timestamps), Texts.ValidTimeMode);
             if (t.Mode == TimestampMode.Custom)
             {
                 if (t.Start is null && t.End is null)
-                    Error(nameof(p.Timestamps), Texts.ValidDatesMissing);
+                    Error(nameof(profile.Timestamps), Texts.ValidDatesMissing);
                 if (t.Start <= DateTimeOffset.UnixEpoch || t.End <= DateTimeOffset.UnixEpoch)
-                    Error(nameof(p.Timestamps), Texts.ValidDatesEpoch);
+                    Error(nameof(profile.Timestamps), Texts.ValidDatesEpoch);
                 if (t.Start >= t.End)
-                    Error(nameof(p.Timestamps), Texts.ValidDatesOrder);
+                    Error(nameof(profile.Timestamps), Texts.ValidDatesOrder);
             }
-            if (t.Mode == TimestampMode.Song && p.Type is not (ActivityType.Listening or ActivityType.Watching))
-                Warn(nameof(p.Timestamps), Texts.ValidTimeSong);
-            else if (t.Mode != TimestampMode.Automatic && p.Type == ActivityType.Competing)
-                Warn(nameof(p.Timestamps), Texts.ValidTimeCompeting);
+            if (t.Mode == TimestampMode.Song && profile.Type is not (ActivityType.Listening or ActivityType.Watching))
+                Warn(nameof(profile.Timestamps), Texts.ValidTimeSong);
+            else if (t.Mode != TimestampMode.Automatic && profile.Type == ActivityType.Competing)
+                Warn(nameof(profile.Timestamps), Texts.ValidTimeCompeting);
         }
 
-        void CheckParty(PresenceProfile p)
+        private void CheckParty()
         {
-            if (p.Party is not { } party) return;
+            if (profile.Party is not { } party) return;
             if (party.Size < 1 || party.Max < party.Size)
-                Error(nameof(p.Party), Texts.ValidPartySize);
-            if (p.Type != ActivityType.Playing)
-                Warn(nameof(p.Party), Texts.ValidPartyType);
+                Error(nameof(profile.Party), Texts.ValidPartySize);
+            if (profile.Type != ActivityType.Playing)
+                Warn(nameof(profile.Party), Texts.ValidPartyType);
         }
 
-        void CheckButtons(IReadOnlyList<ProfileButton> buttons)
+        private void CheckButtons()
         {
+            var buttons = profile.Buttons;
             if (buttons.Count > MaxButtons)
                 Error(nameof(PresenceProfile.Buttons), string.Format(Texts.ValidButtonCount, MaxButtons));
             for (var i = 0; i < buttons.Count; i++)
@@ -188,18 +219,4 @@ public static class ProfileValidator
             }
         }
     }
-
-    public static bool IsApplicationId(string value) =>
-        value.Trim() is { Length: >= 17 and <= 20 } id && id.All(char.IsAsciiDigit);
-
-    private static bool IsBlank(string value) => string.IsNullOrWhiteSpace(value);
-
-    private static bool IsWebUrl(string value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-
-    private static bool IsExpiringDiscordUrl(string value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && uri.Host is ("cdn.discordapp.com" or "media.discordapp.net")
-        && uri.AbsolutePath.Contains("attachments/", StringComparison.Ordinal);
 }

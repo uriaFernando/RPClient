@@ -15,11 +15,12 @@ The tests use a simulated Discord, so they don't change your presence. The app d
 
 ## Propose a change
 
-1. Create a branch from `main`.
+1. Fork the repository and create a branch from `main`.
 2. Make the change, and add tests if it affects behavior.
 3. Open a pull request. GitHub runs the tests, builds both executables and checks that they start. You can download them from that run.
+4. The maintainer reviews and merges it. `main` only accepts changes through pull requests that pass the tests, and only the maintainer's approval counts.
 
-Compiler warnings count as errors. Names in the code are in English; comments and commits are in Spanish. Issues and pull requests are welcome in either language.
+Compiler warnings count as errors. Names in the code are in English. Comments, commits, issues and pull requests can be in English or Spanish, whichever you prefer: much of the existing code is commented in Spanish, but you don't need to follow that.
 
 ## Texts and translations
 
@@ -29,11 +30,11 @@ To add a language, copy `Texts.resx` as `Texts.<code>.resx`, translate it, and a
 
 ## Publish a version
 
-Every push or merge to `main` publishes a [release](https://github.com/uriaFernando/RPClient/releases), as long as the tests pass and both executables start.
+Every merge to `main` publishes a [release](https://github.com/uriaFernando/RPClient/releases), as long as the tests pass and both executables start.
 
 - **Number:** `2.1.N`, where `N` goes up on its own. To move to `2.2` or `3.0`, change the version in [release.yml](.github/workflows/release.yml).
 - **Notes:** the titles of the commits since the previous version, so they should make sense on their own.
-- **Without publishing:** add `[skip ci]` to the commit message, for example if you only change documentation. The tests won't run either.
+- **Without publishing:** add `[skip ci]` to the message of the merge, for example if you only change documentation. Don't add it to the commits of the pull request: its tests wouldn't run, and without them it can't be merged.
 
 ## Static analysis
 

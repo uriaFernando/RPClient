@@ -20,5 +20,9 @@ public static class Language
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = Current;
     }
 
-    private static CultureInfo Choose(string code) => CultureInfo.GetCultureInfo((code.Length > 0 ? code : System.TwoLetterISOLanguageName) == "es" ? "es" : "en");
+    private static CultureInfo Choose(string code)
+    {
+        var language = code.Length > 0 ? code : System.TwoLetterISOLanguageName;
+        return CultureInfo.GetCultureInfo(language == "es" ? "es" : "en");
+    }
 }

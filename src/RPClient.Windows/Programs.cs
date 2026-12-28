@@ -108,6 +108,7 @@ public static partial class Programs
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
+                // Se usa el nombre del archivo.
             }
             return Names[path] = string.IsNullOrEmpty(name) ? Path.GetFileNameWithoutExtension(path) : name;
         }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using RPClient.App.ViewModels;
+using RPClient.Core.Automation;
 using RPClient.Core.Live;
 using RPClient.Core.Profiles;
 using RPClient.Core.Storage;
@@ -246,6 +247,91 @@ public sealed class AppTests : IAsyncLifetime
         editor.StartTime = "9:05";
         Assert.Equal(new TimeSpan(9, 5, 0), editor.Profile.Timestamps.Start!.Value.LocalDateTime.TimeOfDay);
         Assert.True(model.PublishCurrent());
+    }
+
+    [Fact]
+    public void Lo_que_se_edita_llega_al_perfil_y_a_la_tarjeta()
+    {
+        var editor = CreateReady().Editor!;
+        editor.DisplayName = "Mi juego";
+        editor.State = "En línea";
+        editor.ShowParty = true;
+        (editor.PartySize, editor.PartyMax) = ("2", "5");
+        (editor.LargeSource, editor.LargeText, editor.LargeUrl) = ("grande", "Texto", "https://example.com/g");
+        (editor.SmallSource, editor.SmallText, editor.SmallUrl) = ("mini", "Otro", "https://example.com/m");
+        editor.SmallLive = LiveImage.Logo;
+        editor.StatusDisplay = StatusDisplay.State;
+
+        var profile = editor.Profile;
+        Assert.Equal(new(2, 5), profile.Party);
+        Assert.Equal(new() { Source = "grande", Text = "Texto", Url = "https://example.com/g" }, profile.LargeImage);
+        Assert.Equal(new() { Source = "mini", Text = "Otro", Url = "https://example.com/m", PlayerLogo = true }, profile.SmallImage);
+        Assert.Equal(("Mi juego", "En línea (2 de 5)", "Jugando a En línea"), (editor.CardName, editor.CardState, editor.MemberListText));
+
+        var order = new HashSet<string>();
+        foreach (var type in Enum.GetValues<ActivityType>())
+        {
+            editor.Type = type;
+            order.Add(editor.CardType);
+        }
+        Assert.Equal(4, order.Count);
+
+        editor.PartySize = "muchos";
+        Assert.True(editor.PartErrors["State"]);
+        editor.ShowParty = false;
+        Assert.Null(editor.Profile.Party);
+        // La lista de aplicaciones manda null mientras se actualiza.
+        editor.ApplicationId = null;
+        Assert.Equal(Samples.AppId, editor.ApplicationId);
+    }
+
+    [Fact]
+    public void Una_regla_incompleta_dice_que_le_falta()
+    {
+        var automation = CreateReady().Automation;
+        automation.AddRule.Execute(null);
+        automation.Refresh();
+        var rule = automation.Rules[0];
+        Assert.Equal(RuleTrigger.Program, rule.Trigger);
+        Assert.NotNull(rule.Problem);
+        rule.Program = new("juego", "Juego");
+        Assert.Equal((null, "Juego"), (rule.Problem, rule.ProgramName));
+
+        rule.Trigger = RuleTrigger.Idle;
+        rule.Minutes = "0";
+        Assert.NotNull(rule.Problem);
+        rule.Minutes = "15";
+        Assert.Equal((null, 15), (rule.Problem, rule.Rule.IdleMinutes));
+
+        rule.Trigger = RuleTrigger.Schedule;
+        rule.From = "25:00";
+        Assert.NotNull(rule.Problem);
+        (rule.From, rule.To, rule.Days) = ("8:30", "14:00", RuleDays.Weekdays);
+        Assert.Equal((null, new TimeOnly(8, 30), new TimeOnly(14, 0), RuleDays.Weekdays), (rule.Problem, rule.Rule.From, rule.Rule.To, rule.Rule.Days));
+
+        rule.Profile = null;
+        Assert.NotNull(rule.Rule.ProfileId);
+        rule.Profile = automation.Profiles[^1];
+        Assert.Null(rule.Rule.ProfileId);
+    }
+
+    [Fact]
+    public void Los_ajustes_se_guardan()
+    {
+        var model = CreateReady();
+        Assert.False(model.StartWithWindows);
+        model.StartWithWindows = true;
+        Assert.True(model.StartWithWindows);
+        model.StartWithWindows = false;
+        Assert.False(model.StartWithWindows);
+        (model.ConnectOnLaunch, model.CloseToTray) = (!model.ConnectOnLaunch, !model.CloseToTray);
+        model.Pipe = model.Pipes[2];
+        model.Applications[0].Name = "Otro nombre";
+        var expected = (model.ConnectOnLaunch, model.CloseToTray, model.Pipe.Number, "Otro nombre");
+        model.Flush();
+
+        model = Create();
+        Assert.Equal(expected, (model.ConnectOnLaunch, model.CloseToTray, model.Pipe.Number, model.Applications[0].Name));
     }
 
     [Fact]

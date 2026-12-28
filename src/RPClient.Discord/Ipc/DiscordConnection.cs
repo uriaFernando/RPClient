@@ -90,6 +90,7 @@ public sealed class DiscordConnection : IAsyncDisposable
         await _shutdown.CancelAsync().ConfigureAwait(false);
         await _stream.DisposeAsync().ConfigureAwait(false);
         await _readLoop.ConfigureAwait(false);
+        _shutdown.Dispose();
     }
 
     private static async Task<Stream> OpenPipeAsync(string prefix, int? pipeNumber, CancellationToken cancellationToken)

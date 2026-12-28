@@ -36,8 +36,7 @@ public sealed class LivePresence(PresenceService service)
     public Rule? Rule { get; private set; }
 
     /// <summary>Qué hay que leer del equipo para mantener al día la presencia.</summary>
-    public LiveNeeds Needs => Base is null ? LiveNeeds.None
-        : (Shown is null ? LiveNeeds.None : ProfileRenderer.GetNeeds(Shown)) | RuleNeeds;
+    public LiveNeeds Needs => Base is null ? LiveNeeds.None : NeedsOf(Shown) | RuleNeeds;
 
     /// <summary>Indica si puede cambiar sola, sin que el usuario haga nada.</summary>
     public bool CanChange => Base is not null && (_settings.AutomationEnabled && _settings.Rules.Count > 0
@@ -86,12 +85,20 @@ public sealed class LivePresence(PresenceService service)
         if (_chosenByHand && met?.Id != _ruleWhenChosen) _chosenByHand = false;
         Rule = _chosenByHand ? null : met;
 
-        var target = Rule is not null ? Rule.ProfileId is { } id ? _find(id) : null
-            : _chosenByHand || !_settings.AutomationEnabled || _settings.ShowWithoutRule ? Base : null;
+        var target = Choose();
         // El mismo perfil conserva su versión publicada: los cambios a medias no se muestran.
         if (target?.Id != Shown?.Id) (Shown, ShownAt) = (target, target is null ? null : data.Now);
         Send(Shown is null ? null : ProfileRenderer.Render(Shown, data, ShownAt ?? data.Now));
     }
+
+    private PresenceProfile? Choose()
+    {
+        if (Rule is not null) return Rule.ProfileId is { } id ? _find(id) : null;
+        return _chosenByHand || !_settings.AutomationEnabled || _settings.ShowWithoutRule ? Base : null;
+    }
+
+    /// <summary>Qué datos en vivo usa un perfil, si hay alguno.</summary>
+    public static LiveNeeds NeedsOf(PresenceProfile? profile) => profile is null ? LiveNeeds.None : ProfileRenderer.GetNeeds(profile);
 
     private Rule? FindRule(LiveData data) => !_settings.AutomationEnabled ? null
         : _settings.Rules.FirstOrDefault(r => r.IsMet(data) && (r.ProfileId is not { } id || _find(id) is not null));

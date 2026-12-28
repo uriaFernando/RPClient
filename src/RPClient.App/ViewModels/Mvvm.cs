@@ -27,7 +27,12 @@ public sealed class Command(Action<object?> run) : ICommand
     public Command(Action run) : this(_ => run()) { }
 
     // Los botones que no proceden se ocultan o se desactivan con enlaces, no con CanExecute.
-    public event EventHandler? CanExecuteChanged { add { } remove { } }
+    public event EventHandler? CanExecuteChanged
+    {
+        add { /* Nunca cambia. */ }
+        remove { /* Nunca cambia. */ }
+    }
+
     public bool CanExecute(object? parameter) => true;
     public void Execute(object? parameter) => run(parameter);
 }

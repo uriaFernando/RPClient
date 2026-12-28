@@ -34,8 +34,7 @@ public static class CardTime
         return new(start is null ? null : Format(now - start.Value));
     }
 
-    private static TimeSpan Clamp(TimeSpan value, TimeSpan max) =>
-        value < TimeSpan.Zero ? TimeSpan.Zero : value > max ? max : value;
+    private static TimeSpan Clamp(TimeSpan value, TimeSpan max) => new(Math.Clamp(value.Ticks, 0, max.Ticks));
 
     private static string Format(TimeSpan value)
     {
