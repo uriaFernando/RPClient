@@ -103,8 +103,8 @@ El Application ID es público. RPClient nunca pide tu contraseña, un token ni e
 | Una imagen por URL deja de verse | Los enlaces a adjuntos de Discord caducan. Usa otro alojamiento o súbela al portal. |
 | No sale la canción | Comprueba que aparece en los controles multimedia de Windows (junto al volumen) y que el reproductor no está en **Ajustes → Programas que nunca se muestran**. |
 | No reconoce el reproductor | En el navegador se reconoce por el título de la pestaña, así que ábrela una vez mientras suena. Si usas un panel lateral, elige la plataforma en **Ajustes → Música en el navegador**. |
-| Salen vídeos como si fueran música | En **Ajustes → Música en el navegador → YouTube y otras páginas o vídeos**, elige «Solo si es una canción» o «No mostrar». |
-| Con ese filtro deja de salir YouTube Music | No se ha reconocido su pestaña. Ábrela una vez mientras suena, o elígela en **Si no se reconoce, suponer que es**. |
+| Salen vídeos, o series de Netflix y similares, como si fueran música | En **Ajustes → Música en el navegador → YouTube y otras páginas o vídeos**, elige «Solo si es una canción» o «No mostrar». |
+| Con ese filtro deja de salir YouTube Music | No se ha reconocido su pestaña y la página no indica el álbum. Ábrela una vez mientras suena, o elige «Solo si es una canción». |
 | El enlace lleva a una búsqueda | En Spotify se enlaza la canción exacta si se encuentra. En las demás plataformas se abre su buscador con la canción. |
 | Al acabar la música sigue mi perfil | En **Automático**, elige «Nada» en **Si no se cumple ninguna**. |
 | No sale la carátula | Discord solo admite imágenes públicas, así que se busca en Deezer. Si la canción no está allí, como pasa con muchos vídeos, se usa la imagen que hayas puesto. |

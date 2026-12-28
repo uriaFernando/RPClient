@@ -103,8 +103,8 @@ The Application ID is public. RPClient never asks for your password, a token or 
 | An image from a URL stops showing | Links to Discord attachments expire. Use another host or upload it to the portal. |
 | The song doesn't appear | Check that it's in the Windows media controls (next to the volume) and that the player isn't in **Settings → Programs that are never shown**. |
 | The player isn't recognized | In a browser it's recognized by the tab title, so open the tab once while it plays. If you use a side panel, choose the site in **Settings → Music in the browser**. |
-| Videos appear as music | In **Settings → Music in the browser → YouTube and other sites or videos**, choose “Only if it's a song” or “Never show”. |
-| YouTube Music stops appearing with that filter | Its tab hasn't been recognized. Open it once while it plays, or choose it in **If it isn't recognized, assume it's**. |
+| Videos, or series on Netflix and similar, appear as music | In **Settings → Music in the browser → YouTube and other sites or videos**, choose “Only if it's a song” or “Never show”. |
+| YouTube Music stops appearing with that filter | Its tab hasn't been recognized and the site doesn't give the album. Open the tab once while it plays, or choose “Only if it's a song”. |
 | The link opens a search | On Spotify it links to the exact song when it's found. On other sites it opens their search for the song. |
 | My profile stays after the music ends | In **Automatic**, choose “Nothing” in **If no rule applies, show**. |
 | The cover doesn't appear | Discord only accepts public images, so the cover is looked up on Deezer. If the song isn't there, as with many videos, the image you chose is used. |

@@ -268,8 +268,32 @@ public sealed class LiveTests
     [InlineData("Chrome._crx_agimnkijcaahngcdmfeangaknmldooml", "", false, "YouTube", true)]
     [InlineData("vlc.exe", "", false, null, false)]
     [InlineData("vlc.exe", "", true, null, true)]
+    [InlineData("4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App", "", false, null, true)]
+    [InlineData("AmazonVideo.PrimeVideo_pwbj9vvecjh7j!App", "Temporada 1", false, null, true)]
     public void Lo_que_puede_no_ser_musica(string app, string album, bool isVideo, string? player, bool expected) =>
-        Assert.Equal(expected, PlayerDetector.MayBeVideo(app, player is null ? null : MusicPlayer.Find(player), album, isVideo));
+        Assert.Equal(expected, PlayerDetector.MayBeVideo(app, player is null ? default : new(MusicPlayer.Find(player), true), album, isVideo));
+
+    [Theory]
+    // Así anuncia Opera GX una serie de Netflix.
+    [InlineData("Netflix", "", "", "Netflix - Opera", null, true)]
+    [InlineData("Netflix", "", "", "YouTube Music - Opera", null, true)]
+    [InlineData("Un vídeo", "Un canal", "", "Correo - Opera", "YouTube Music", true)]
+    // YouTube Music en un panel lateral.
+    [InlineData("Himno", "Grupo", "Disco", "Correo - Opera", "YouTube Music", false)]
+    [InlineData("Himno", "Grupo", "", "Himno | YouTube Music - Opera", "YouTube Music", false)]
+    public void Suponer_una_plataforma_no_convierte_en_musica_lo_que_suena(string title, string artist, string album, string window, string? player, bool expected)
+    {
+        const string app = "OperaSoftware.OperaGXWebBrowser.1731420100";
+        var detector = new PlayerDetector();
+        // Tampoco cuenta que antes haya sonado música en el mismo navegador.
+        foreach (var before in new[] { false, true })
+        {
+            if (before) detector.Detect(app, "Otra", "Grupo", () => ["Otra | YouTube Music - Opera"], null);
+            var detected = detector.Detect(app, title, artist, () => [window], MusicPlayer.YouTubeMusic);
+            Assert.Equal(player, detected.Player?.Name);
+            Assert.Equal(expected, PlayerDetector.MayBeVideo(app, detected, album, false));
+        }
+    }
 
     [Theory]
     [InlineData("Himno (Official Video)", "Grupo", 200, true)]
@@ -376,7 +400,7 @@ public sealed class LiveTests
     public void El_reproductor_del_navegador_se_recuerda_al_cambiar_de_pestana()
     {
         var detector = new PlayerDetector();
-        string? Detect(string app, string song, string window, MusicPlayer? assumed = null) => detector.Detect(app, song, () => [window], assumed)?.Name;
+        string? Detect(string app, string song, string window, MusicPlayer? assumed = null) => detector.Detect(app, song, "Grupo", () => [window], assumed).Player?.Name;
         Assert.Null(Detect("Opera", "Uno", "Correo - Opera"));
         Assert.Equal("Spotify", Detect("Opera", "Uno", "Correo - Opera", MusicPlayer.Spotify));
         Assert.Equal("YouTube Music", Detect("Opera", "Uno", "YouTube Music - Opera"));
@@ -384,7 +408,7 @@ public sealed class LiveTests
         Assert.Equal("YouTube Music", Detect("Opera", "Dos", "Correo - Opera"));
         Assert.Equal("Spotify", Detect("Opera", "Dos", "Correo - Opera", MusicPlayer.Spotify));
         // Fuera de un navegador no se miran las ventanas ni se supone nada.
-        Assert.Null(detector.Detect("vlc.exe", "Uno", () => throw new InvalidOperationException(), MusicPlayer.Spotify));
+        Assert.Null(detector.Detect("vlc.exe", "Uno", "Grupo", () => throw new InvalidOperationException(), MusicPlayer.Spotify).Player);
     }
 
     [Theory]

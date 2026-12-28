@@ -62,42 +62,57 @@ public sealed class MusicPlayer
         $"https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{site}&size=128";
 }
 
+/// <param name="IsSure">Se ha reconocido; si no, solo se supone.</param>
+public readonly record struct DetectedPlayer(MusicPlayer? Player, bool IsSure);
+
 /// <summary>Averigua en qué plataforma suena la música. En un navegador hay que deducirlo del título de sus ventanas.</summary>
 public sealed class PlayerDetector
 {
     // El último es el identificador de Firefox, que no incluye su nombre.
     private static readonly string[] Browsers = ["chrom", "edge", "opera", "brave", "vivaldi", "fox", "browser", "308046b0af4a39cb"];
+    // Aplicaciones de vídeo. Muchas son páginas web por dentro, así que también le dicen a Windows que es música.
+    private static readonly string[] VideoApps =
+        ["netflix", "primevideo", "amazonvideo", "disney", "hbomax", "crunchyroll", "twitch", "hulu", "paramount", "skyshowtime", "appletv"];
     private readonly ConcurrentDictionary<string, (string Song, MusicPlayer Player)> _seen = [];
 
     /// <param name="getWindows">Títulos de las ventanas abiertas; solo se piden si hacen falta.</param>
     /// <param name="assumed">La que se supone si suena en un navegador y no se puede saber.</param>
-    public MusicPlayer? Detect(string appId, string song, Func<IReadOnlyList<string>> getWindows, MusicPlayer? assumed)
+    public DetectedPlayer Detect(string appId, string song, string artist, Func<IReadOnlyList<string>> getWindows, MusicPlayer? assumed)
     {
-        if (MusicPlayer.FromApp(appId) is { } known) return known;
-        if (!IsBrowser(appId)) return null;
+        if (MusicPlayer.FromApp(appId) is { } known) return new(known, true);
+        if (!IsBrowser(appId)) return default;
 
         var windows = getWindows();
-        var found = windows.Select(w => MusicPlayer.FromWindow(w, song)).FirstOrDefault(p => p is not null)
-            ?? (windows.Any(w => w.StartsWith(MusicPlayer.YouTubeMusic.Name, StringComparison.OrdinalIgnoreCase)) ? MusicPlayer.YouTubeMusic : null);
-        if (found is not null) _seen[appId] = (song, found);
+        var found = windows.Select(w => MusicPlayer.FromWindow(w, song)).FirstOrDefault(p => p is not null);
+        // Las plataformas de música siempre indican el artista; Netflix y otras páginas, no.
+        if (found is null && artist.Length == 0) return default;
+        found ??= (windows.Any(w => w.StartsWith(MusicPlayer.YouTubeMusic.Name, StringComparison.OrdinalIgnoreCase)) ? MusicPlayer.YouTubeMusic : null);
+        if (found is not null)
+        {
+            _seen[appId] = (song, found);
+            return new(found, true);
+        }
 
         // Solo se ve el título de la pestaña activa; al cambiar de pestaña, vale lo que se vio antes.
-        if (!_seen.TryGetValue(appId, out var last)) return assumed;
-        return last.Song == song ? last.Player : assumed ?? last.Player;
+        if (!_seen.TryGetValue(appId, out var last)) return new(assumed, false);
+        return last.Song == song ? new(last.Player, true) : new(assumed ?? last.Player, false);
     }
 
     /// <summary>Indica si lo que suena puede no ser música. Los navegadores le dicen a Windows que todo lo es.</summary>
     /// <param name="isVideo">El programa ha dicho que es un vídeo.</param>
-    public static bool MayBeVideo(string appId, MusicPlayer? player, string album, bool isVideo)
+    public static bool MayBeVideo(string appId, DetectedPlayer detected, string album, bool isVideo)
     {
-        if (player is not null) return player == MusicPlayer.YouTube;
+        // Una plataforma que solo se supone no demuestra nada: podría ser cualquier otra página.
+        if (detected is { Player: { } player, IsSure: true }) return player == MusicPlayer.YouTube;
         // Solo las páginas de música indican el álbum.
-        return isVideo || IsBrowser(appId) && album.Length == 0;
+        return isVideo || HasAny(appId, VideoApps) || IsBrowser(appId) && album.Length == 0;
     }
 
-    private static bool IsBrowser(string appId)
+    private static bool IsBrowser(string appId) => HasAny(appId, Browsers);
+
+    private static bool HasAny(string appId, string[] names)
     {
         var id = MusicPlayer.Compact(appId);
-        return Browsers.Any(id.Contains);
+        return names.Any(id.Contains);
     }
 }
