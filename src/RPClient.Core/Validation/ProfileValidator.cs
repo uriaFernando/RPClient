@@ -33,22 +33,11 @@ public static class ProfileValidator
     public static bool IsApplicationId(string value) =>
         value.Trim() is { Length: >= 17 and <= 20 } id && id.All(char.IsAsciiDigit);
 
-    private static bool IsBlank(string value) => string.IsNullOrWhiteSpace(value);
-
-    private static bool IsWebUrl(string value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-
-    private static bool IsExpiringDiscordUrl(string value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && uri.Host is ("cdn.discordapp.com" or "media.discordapp.net")
-        && uri.AbsolutePath.Contains("attachments/", StringComparison.Ordinal);
-
     private sealed class Checker(PresenceProfile profile)
     {
         private readonly List<ValidationIssue> _issues = [];
 
-        public IReadOnlyList<ValidationIssue> Run()
+        public List<ValidationIssue> Run()
         {
             CheckActivity();
             CheckTexts();
@@ -218,5 +207,16 @@ public static class ProfileValidator
                 CheckUrl($"{field}.Url", string.Format(Texts.ValidLinkOfButton, i + 1), buttons[i].Url, MaxButtonUrl);
             }
         }
+
+        private static bool IsBlank(string value) => string.IsNullOrWhiteSpace(value);
+
+        private static bool IsWebUrl(string value) =>
+            Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+        private static bool IsExpiringDiscordUrl(string value) =>
+            Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && uri.Host is ("cdn.discordapp.com" or "media.discordapp.net")
+            && uri.AbsolutePath.Contains("attachments/", StringComparison.Ordinal);
     }
 }
