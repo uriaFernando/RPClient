@@ -74,7 +74,7 @@ public sealed partial class SystemMonitor(TimeProvider? time = null) : ILiveSour
         if (!IsDue(ref _songAt, SongInterval)) return;
         var (previous, hidden, web, videos) = (_song, Hidden, WebPlayer, Videos);
         _reading = Task.Run(() => MusicReader.Read(previous, id => hidden.Any(process => Matches(id, process)),
-            (id, title) => findPlayer || videos != VideoFilter.All ? _players.Detect(id, title, Programs.GetWindowTitles, web) : null, videos));
+            (id, title, artist) => findPlayer || videos != VideoFilter.All ? _players.Detect(id, title, artist, Programs.GetWindowTitles, web) : default, videos));
     }
 
     private void ReadUsage()
