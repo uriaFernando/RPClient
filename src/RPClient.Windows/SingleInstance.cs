@@ -4,15 +4,16 @@ namespace RPClient.Windows;
 public sealed class SingleInstance : IDisposable
 {
     private readonly EventWaitHandle _activate;
-    private readonly RegisteredWaitHandle? _registration;
+    private readonly ManualResetEvent _stop = new(false);
+    private readonly Thread? _listener;
 
     public SingleInstance(string name = "RPClient")
     {
         _activate = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{name}.Activate", out var isFirst);
         IsFirst = isFirst;
-        if (isFirst)
-            _registration = ThreadPool.RegisterWaitForSingleObject(
-                _activate, (_, _) => ActivationRequested?.Invoke(), null, Timeout.Infinite, executeOnlyOnce: false);
+        if (!isFirst) return;
+        _listener = new(Listen) { IsBackground = true, Name = "Una sola copia" };
+        _listener.Start();
     }
 
     public bool IsFirst { get; }
@@ -24,7 +25,16 @@ public sealed class SingleInstance : IDisposable
 
     public void Dispose()
     {
-        _registration?.Unregister(null);
+        // Mientras el hilo espere, el evento sigue vivo y otra copia no podría ser la primera.
+        _stop.Set();
+        _listener?.Join();
         _activate.Dispose();
+        _stop.Dispose();
+    }
+
+    private void Listen()
+    {
+        WaitHandle[] handles = [_stop, _activate];
+        while (WaitHandle.WaitAny(handles) != 0) ActivationRequested?.Invoke();
     }
 }

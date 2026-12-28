@@ -52,7 +52,7 @@ jobs:
         run: |
           previous=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           {
-            echo "Descarga **RPClient.exe** y ábrelo. No necesita instalación ni .NET. Para Windows 10 y 11 de 64 bits."
+            echo "Descarga **RPClient.exe** y ábrelo. No necesita instalación ni .NET. Para Windows de 64 bits; probado en Windows 11."
             echo
             echo "## Cambios"
             git log --no-merges --format='- %s (%h)' ${previous:+"$previous.."}HEAD

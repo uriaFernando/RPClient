@@ -6,8 +6,8 @@ namespace RPClient.Tests;
 public sealed class WindowsTests : IDisposable
 {
     // Clave de prueba propia: no se toca el inicio real de Windows.
-    private readonly string _key = $@"Software\RPClient.Tests\{Guid.NewGuid():N}";
-    public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(@"Software\RPClient.Tests", throwOnMissingSubKey: false);
+    private readonly string _key = $@"Software\RPClient.Tests.{Guid.NewGuid():N}";
+    public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(_key, throwOnMissingSubKey: false);
 
     [Fact]
     public void Startup_can_be_toggled()

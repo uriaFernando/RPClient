@@ -14,7 +14,7 @@ public sealed class AppTests : IAsyncLifetime
 {
     private readonly AppPaths _paths = new(Path.Combine(Path.GetTempPath(), $"rpclient-{Guid.NewGuid():N}"));
     private readonly string _prefix = FakeDiscord.NewPrefix();
-    private readonly string _registryKey = $@"Software\RPClient.Tests\{Guid.NewGuid():N}";
+    private readonly string _registryKey = $@"Software\RPClient.Tests.{Guid.NewGuid():N}";
     // Hace de hilo de la interfaz: las acciones se ejecutan cuando la prueba espera.
     private readonly ConcurrentQueue<Action> _posted = new();
     private FakeDiscord _discord = null!;
@@ -121,6 +121,8 @@ public sealed class AppTests : IAsyncLifetime
         model.Editor!.Details = "Borrador";
         model.Flush();
         _service.Stop();
+        // Sin esperar, el servicio puede no llegar a desconectarse y, con razón, no reenviar lo mismo.
+        WaitFor(() => _service.Status.State == PresenceState.Stopped);
 
         var reopened = Create();
         reopened.ResumeLast();

@@ -18,7 +18,9 @@ internal sealed class FakeDiscord : IAsyncDisposable
     public FakeDiscord(string prefix, int number = 0)
     {
         _pipeName = prefix + number;
-        _loop = Task.Run(RunAsync);
+        // El canal ya existe al volver del constructor, aunque el equipo tarde en arrancar el bucle.
+        var first = Listen();
+        _loop = Task.Run(() => RunAsync(first));
     }
 
     public static string NewPrefix() => $"rpclient-test-{Guid.NewGuid():N}-";
@@ -45,14 +47,17 @@ internal sealed class FakeDiscord : IAsyncDisposable
         await _loop;
     }
 
-    private async Task RunAsync()
+    private NamedPipeServerStream Listen() =>
+        _current = new(_pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+
+    private async Task RunAsync(NamedPipeServerStream? first)
     {
         while (!_stop.IsCancellationRequested)
         {
             try
             {
-                await using var pipe = _current = new NamedPipeServerStream(
-                    _pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                await using var pipe = first ?? Listen();
+                first = null;
                 await pipe.WaitForConnectionAsync(_stop.Token);
                 await ServeAsync(pipe);
             }
