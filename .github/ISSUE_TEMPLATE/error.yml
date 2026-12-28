@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: RPClient version
-      description: The number of the release you downloaded, and whether it's RPClient.exe or RPClient-lite.exe.
-      placeholder: 2.1.7, lite
+      description: The number of the release you downloaded, and whether it's RPClient.exe or RPClient-standalone.exe.
+      placeholder: 2.1.8, standalone
     validations:
       required: true
   - type: input

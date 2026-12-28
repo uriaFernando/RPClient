@@ -36,17 +36,17 @@ jobs:
 
       - name: Compilar los ejecutables
         run: |
-          dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o publish
+          dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained false -p:Version=$env:VERSION -o publish
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # La versión ligera usa el .NET que ya haya instalado.
-          dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained false -p:Version=$env:VERSION -o lite
+          # Esta lleva .NET dentro, para quien no pueda instalarlo.
+          dotnet publish src/RPClient.App -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o standalone
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Move-Item lite/RPClient.exe publish/RPClient-lite.exe
+          Move-Item standalone/RPClient.exe publish/RPClient-standalone.exe
 
       - name: Comprobar que arranca
         timeout-minutes: 2
         run: |
-          foreach ($exe in Get-Item publish/RPClient.exe, publish/RPClient-lite.exe) {
+          foreach ($exe in Get-Item publish/RPClient.exe, publish/RPClient-standalone.exe) {
             if (-not $exe.VersionInfo.ProductVersion.StartsWith($env:VERSION)) { throw "Versión inesperada: $($exe.VersionInfo.ProductVersion)" }
             $app = Start-Process $exe.FullName -PassThru
             try {
