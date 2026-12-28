@@ -1,0 +1,322 @@
+<UserControl x:Class="RPClient.App.Views.EditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:RPClient.App.Controls">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="9*" />
+            <ColumnDefinition Width="7*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Tarjeta -->
+        <Border Background="{DynamicResource Stage}" DataContext="{Binding Editor}">
+            <StackPanel Width="380" VerticalAlignment="Center">
+                <Border Padding="14" CornerRadius="10" BorderThickness="1" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardLine}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Width="92" Height="92" VerticalAlignment="Top">
+                                <RadioButton Style="{StaticResource Part}" Width="88" Height="88" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                             AutomationProperties.Name="Editar la imagen grande" Tag="{Binding PartErrors[LargeImage]}"
+                                             IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=LargeImage}">
+                                    <Grid Width="88" Height="88">
+                                        <Grid.Clip>
+                                            <RectangleGeometry Rect="0,0,88,88" RadiusX="8" RadiusY="8" />
+                                        </Grid.Clip>
+                                        <Border Background="{DynamicResource CardButton}">
+                                            <TextBlock Margin="6" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" FontSize="12"
+                                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="64" Foreground="{DynamicResource CardMuted}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding LargeSource}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding LargeSource}" Value="">
+                                                                <Setter Property="Text" Value="Añadir imagen" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <c:CardImage Address="{Binding LargeSource}" ApplicationId="{Binding ApplicationId, Mode=OneWay}" />
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Part}" Width="32" Height="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4"
+                                             AutomationProperties.Name="Editar la imagen pequeña" Tag="{Binding PartErrors[SmallImage]}"
+                                             IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=SmallImage}">
+                                    <Grid Width="32" Height="32">
+                                        <Ellipse Fill="{DynamicResource Card}" />
+                                        <Ellipse Margin="3" Fill="{DynamicResource CardButton}" />
+                                        <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource CardMuted}" Visibility="{Binding SmallSource, Converter={StaticResource Show}, ConverterParameter=not}" />
+                                        <TextBlock Text="&#xE8B9;" FontFamily="{StaticResource Icons}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource CardMuted}" Visibility="{Binding SmallSource, Converter={StaticResource Show}}" />
+                                        <c:CardImage Width="26" Height="26" Address="{Binding SmallSource}" ApplicationId="{Binding ApplicationId, Mode=OneWay}">
+                                            <c:CardImage.Clip>
+                                                <EllipseGeometry Center="13,13" RadiusX="13" RadiusY="13" />
+                                            </c:CardImage.Clip>
+                                        </c:CardImage>
+                                    </Grid>
+                                </RadioButton>
+                            </Grid>
+                            <StackPanel Margin="14,0,0,0">
+                                <RadioButton Style="{StaticResource Part}" Padding="6,2" AutomationProperties.Name="Editar la actividad" Tag="{Binding PartErrors[Activity]}"
+                                             IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Activity}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding CardType}" FontSize="12" Foreground="{DynamicResource CardMuted}" />
+                                        <TextBlock Text="{Binding CardName}" FontWeight="SemiBold" Style="{StaticResource CardLineText}" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Part}" Padding="6,1" Margin="0,1,0,0" AutomationProperties.Name="Editar los detalles" Tag="{Binding PartErrors[Details]}"
+                                             IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Details}">
+                                    <TextBlock Text="{Binding CardDetails}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardLineText}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasDetails}" Value="False"><Setter Property="Foreground" Value="{DynamicResource CardMuted}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Part}" Padding="6,1" Margin="0,1,0,0" AutomationProperties.Name="Editar el estado" Tag="{Binding PartErrors[State]}"
+                                             IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=State}">
+                                    <TextBlock Text="{Binding CardState}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CardLineText}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasState}" Value="False"><Setter Property="Foreground" Value="{DynamicResource CardMuted}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource Part}" Padding="6,1" Margin="0,1,0,0" AutomationProperties.Name="Editar el tiempo" Tag="{Binding PartErrors[Time]}"
+                                             IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Time}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding CardTimeText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource CardMuted}" />
+                                                    <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasTime}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Good}" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="4" Margin="0,3" AutomationProperties.Name="Progreso"
+                                                     Visibility="{Binding HasProgress, Converter={StaticResource Show}}">
+                                            <ProgressBar.Template>
+                                                <ControlTemplate TargetType="ProgressBar">
+                                                    <Grid>
+                                                        <Border x:Name="PART_Track" CornerRadius="2" Background="{DynamicResource CardButton}" />
+                                                        <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource CardText}" />
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </ProgressBar.Template>
+                                        </ProgressBar>
+                                    </StackPanel>
+                                </RadioButton>
+                            </StackPanel>
+                        </DockPanel>
+                        <RadioButton Style="{StaticResource Part}" Margin="0,10,0,0" AutomationProperties.Name="Editar los botones" Tag="{Binding PartErrors[Buttons]}"
+                                     IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Buttons}">
+                            <Grid>
+                                <Border Height="34" CornerRadius="6" Background="{DynamicResource CardButton}" Visibility="{Binding HasButtons, Converter={StaticResource Show}, ConverterParameter=not}">
+                                    <TextBlock Text="Añadir botón" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CardMuted}" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Buttons}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="Row" Height="34" Margin="0,6,0,0" Padding="12,0" CornerRadius="6" Background="{DynamicResource CardButton}">
+                                                <TextBlock Text="{Binding CardLabel}" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource CardLineText}" />
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Index}" Value="0"><Setter TargetName="Row" Property="Margin" Value="0" /></DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
+
+                <Border Margin="0,20,0,0" CornerRadius="10" Background="{DynamicResource Card}">
+                    <RadioButton Style="{StaticResource Part}" Padding="14,10" AutomationProperties.Name="Editar la lista de miembros" Tag="{Binding PartErrors[MemberList]}"
+                                 IsChecked="{Binding Part, Converter={StaticResource Is}, ConverterParameter=MemberList}">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,12,0">
+                                <Ellipse Fill="{DynamicResource CardButton}" />
+                                <TextBlock Text="&#xE77B;" FontFamily="{StaticResource Icons}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CardMuted}" />
+                            </Grid>
+                            <StackPanel>
+                                <TextBlock Text="Tu nombre" FontWeight="SemiBold" Style="{StaticResource CardLineText}" />
+                                <TextBlock Text="{Binding MemberListText}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CardMuted}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                </Border>
+                <TextBlock Margin="0,20,0,0" HorizontalAlignment="Center" Text="Pulsa cualquier parte para cambiarla." Foreground="{DynamicResource Muted}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Opciones de la parte elegida -->
+        <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Line}">
+            <ScrollViewer x:Name="Options" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="28,28,28,8">
+                    <TextBlock Style="{StaticResource Title}" Text="{Binding Editor.PartTitle}" Margin="0,0,0,18" />
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Activity}">
+                        <Border Padding="1,2" Margin="0,0,0,18" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Line}">
+                            <UniformGrid Rows="1" AutomationProperties.Name="Tipo de actividad">
+                                <RadioButton Style="{StaticResource Segment}" Content="Jugando" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Playing}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Escuchando" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Listening}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Viendo" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Watching}" />
+                                <RadioButton Style="{StaticResource Segment}" Content="Compitiendo" IsChecked="{Binding Type, Converter={StaticResource Is}, ConverterParameter=Competing}" />
+                            </UniformGrid>
+                        </Border>
+                        <c:Field Label="Nombre visible" Text="{Binding DisplayName}" Placeholder="{Binding ApplicationName}" Error="{Binding Errors[DisplayName]}"
+                                 Hint="Si lo dejas vacío, se usa el de tu aplicación." />
+                        <TextBlock Text="Aplicación de Discord" Margin="0,0,0,6" />
+                        <ComboBox Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Aplicación de Discord" DisplayMemberPath="Name" SelectedValuePath="Id"
+                                  ItemsSource="{Binding DataContext.Applications, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedValue="{Binding ApplicationId}" />
+                        <TextBlock Style="{StaticResource Problem}" Margin="0,6,0,0" Text="{Binding Errors[ApplicationId]}" Visibility="{Binding Errors[ApplicationId], Converter={StaticResource Show}}" />
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Details}">
+                        <c:Field Label="Texto" Text="{Binding Details}" Placeholder="Qué estás haciendo" Error="{Binding Errors[Details]}" />
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding DetailsUrl}" Placeholder="https://" Error="{Binding Errors[DetailsUrl]}" Warning="{Binding Warnings[DetailsUrl]}"
+                                 RemoveCommand="{Binding Remove}" RemoveParameter="DetailsUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowDetailsUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="DetailsUrl" Visibility="{Binding ShowDetailsUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=State}">
+                        <c:Field Label="Texto" Text="{Binding State}" Placeholder="Algo más de contexto" Error="{Binding Errors[State]}" />
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding StateUrl}" Placeholder="https://" Error="{Binding Errors[StateUrl]}" Warning="{Binding Warnings[StateUrl]}"
+                                 RemoveCommand="{Binding Remove}" RemoveParameter="StateUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowStateUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="StateUrl" Visibility="{Binding ShowStateUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
+                        <Border Margin="0,18,0,0" Padding="0,18,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+                            <StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" Content="Mostrar grupo" IsChecked="{Binding ShowParty}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding ShowParty, Converter={StaticResource Show}}">
+                                    <TextBox Style="{StaticResource Input}" Width="88" MaxLength="6" AutomationProperties.Name="Personas en el grupo" Text="{Binding PartySize, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="de" Margin="10,0" VerticalAlignment="Center" />
+                                    <TextBox Style="{StaticResource Input}" Width="88" MaxLength="6" AutomationProperties.Name="Tamaño máximo del grupo" Text="{Binding PartyMax, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Problem}" Margin="0,6,0,0" Text="{Binding Errors[Party]}" Visibility="{Binding Errors[Party], Converter={StaticResource Show}}" />
+                                <TextBlock Style="{StaticResource Small}" Margin="0,12,0,0" Text="{Binding Warnings[Party]}" Visibility="{Binding Warnings[Party], Converter={StaticResource Show}}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=LargeImage}">
+                        <c:Field Label="Imagen" Text="{Binding LargeSource}" Placeholder="logo o https://" Error="{Binding Errors[LargeImageSource]}" Warning="{Binding Warnings[LargeImageSource]}"
+                                 Hint="El nombre de una imagen de tu aplicación o una URL pública." />
+                        <c:Field Label="Texto al pasar el ratón" Text="{Binding LargeText}" Error="{Binding Errors[LargeImageText]}"
+                                 RemoveCommand="{Binding Remove}" RemoveParameter="LargeText" RemoveLabel="Quitar texto" Visibility="{Binding ShowLargeText, Converter={StaticResource Show}}" />
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding LargeUrl}" Placeholder="https://" Error="{Binding Errors[LargeImageUrl]}"
+                                 RemoveCommand="{Binding Remove}" RemoveParameter="LargeUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowLargeUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir texto al pasar el ratón" Command="{Binding Reveal}" CommandParameter="LargeText" Visibility="{Binding ShowLargeText, Converter={StaticResource Show}, ConverterParameter=not}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="LargeUrl" Visibility="{Binding ShowLargeUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=SmallImage}">
+                        <c:Field Label="Imagen" Text="{Binding SmallSource}" Placeholder="logo o https://" Error="{Binding Errors[SmallImageSource]}" Warning="{Binding Warnings[SmallImageSource]}"
+                                 Hint="El nombre de una imagen de tu aplicación o una URL pública." />
+                        <c:Field Label="Texto al pasar el ratón" Text="{Binding SmallText}" Error="{Binding Errors[SmallImageText]}"
+                                 RemoveCommand="{Binding Remove}" RemoveParameter="SmallText" RemoveLabel="Quitar texto" Visibility="{Binding ShowSmallText, Converter={StaticResource Show}}" />
+                        <c:Field Label="Enlace al pulsarlo" Text="{Binding SmallUrl}" Placeholder="https://" Error="{Binding Errors[SmallImageUrl]}"
+                                 RemoveCommand="{Binding Remove}" RemoveParameter="SmallUrl" RemoveLabel="Quitar enlace" Visibility="{Binding ShowSmallUrl, Converter={StaticResource Show}}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir texto al pasar el ratón" Command="{Binding Reveal}" CommandParameter="SmallText" Visibility="{Binding ShowSmallText, Converter={StaticResource Show}, ConverterParameter=not}" />
+                        <Button Style="{StaticResource Link}" Content="Añadir enlace" Command="{Binding Reveal}" CommandParameter="SmallUrl" Visibility="{Binding ShowSmallUrl, Converter={StaticResource Show}, ConverterParameter=not}" />
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Time}">
+                        <RadioButton Style="{StaticResource Option}" Content="Desde que activo el perfil" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=SinceApplied}" />
+                        <RadioButton Style="{StaticResource Option}" Content="Desde que se conecta Discord" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=SinceConnected}" />
+                        <RadioButton Style="{StaticResource Option}" Content="La hora actual" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=TimeOfDay}" />
+                        <RadioButton Style="{StaticResource Option}" Content="Entre dos fechas" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Custom}" />
+                        <RadioButton Style="{StaticResource Option}" Content="Sin indicar" IsChecked="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Automatic}" />
+                        <StackPanel Margin="0,16,0,0" Visibility="{Binding TimeMode, Converter={StaticResource Is}, ConverterParameter=Custom}">
+                            <TextBlock Text="Inicio" Margin="0,0,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="96" /></Grid.ColumnDefinitions>
+                                <DatePicker SelectedDate="{Binding StartDate}" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Fecha de inicio" />
+                                <TextBox Grid.Column="1" Style="{StaticResource Input}" Margin="8,0,0,0" MaxLength="8" Tag="14:30" AutomationProperties.Name="Hora de inicio" Text="{Binding StartTime, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource Problem}" Margin="0,6,0,0" Text="{Binding StartTimeError}" Visibility="{Binding StartTimeError, Converter={StaticResource Show}}" />
+                            <TextBlock Text="Fin" Margin="0,18,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="96" /></Grid.ColumnDefinitions>
+                                <DatePicker SelectedDate="{Binding EndDate}" Height="36" BorderBrush="{DynamicResource Edge}" AutomationProperties.Name="Fecha de fin" />
+                                <TextBox Grid.Column="1" Style="{StaticResource Input}" Margin="8,0,0,0" MaxLength="8" Tag="14:30" AutomationProperties.Name="Hora de fin" Text="{Binding EndTime, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource Problem}" Margin="0,6,0,0" Text="{Binding EndTimeError}" Visibility="{Binding EndTimeError, Converter={StaticResource Show}}" />
+                            <TextBlock Style="{StaticResource Problem}" Margin="0,6,0,0" Text="{Binding Errors[Timestamps]}" Visibility="{Binding Errors[Timestamps], Converter={StaticResource Show}}" />
+                            <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0" Text="Con inicio y fin, al escuchar o ver algo aparece una barra de progreso." />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Small}" Margin="0,16,0,0" Text="{Binding Warnings[Timestamps]}" Visibility="{Binding Warnings[Timestamps], Converter={StaticResource Show}}" />
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=Buttons}">
+                        <ItemsControl ItemsSource="{Binding Buttons}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <DockPanel Margin="0,-6,0,2">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" FontSize="12" Content="&#xE711;" Command="{Binding Remove}" AutomationProperties.Name="{Binding RemoveLabel}" />
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <c:Field Label="Texto" Margin="0,0,0,12" Text="{Binding Label}" Error="{Binding LabelError}" />
+                                        <c:Field Label="Enlace" Text="{Binding Url}" Placeholder="https://" Error="{Binding UrlError}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource Link}" Content="{Binding AddButtonLabel}" Command="{Binding AddButton}" Visibility="{Binding CanAddButton, Converter={StaticResource Show}}" />
+                        <TextBlock Style="{StaticResource Small}" Margin="0,8,0,8" Text="Es posible que tú no veas tus propios botones en Discord. Los demás sí." Visibility="{Binding HasButtons, Converter={StaticResource Show}}" />
+                    </StackPanel>
+
+                    <StackPanel DataContext="{Binding Editor}" Visibility="{Binding Part, Converter={StaticResource Is}, ConverterParameter=MemberList}">
+                        <RadioButton Style="{StaticResource Option}" Content="El nombre" IsChecked="{Binding StatusDisplay, Converter={StaticResource Is}, ConverterParameter=Name}" />
+                        <RadioButton Style="{StaticResource Option}" Content="Los detalles" IsChecked="{Binding StatusDisplay, Converter={StaticResource Is}, ConverterParameter=Details}" />
+                        <RadioButton Style="{StaticResource Option}" Content="El estado" IsChecked="{Binding StatusDisplay, Converter={StaticResource Is}, ConverterParameter=State}" />
+                        <TextBlock Style="{StaticResource Small}" Margin="0,16,0,0" Text="{Binding Warnings[StatusDisplay]}" Visibility="{Binding Warnings[StatusDisplay], Converter={StaticResource Show}}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Estado y activación -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Height="68" Padding="24,0,20,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                    <Button Style="{StaticResource Outlined}" Content="{Binding StopLabel}" Command="{Binding StopCommand}" Visibility="{Binding IsRunning, Converter={StaticResource Show}}" />
+                    <Button Style="{StaticResource Primary}" Margin="8,0,0,0" Content="{Binding PublishLabel}" Command="{Binding Publish}" Visibility="{Binding CanPublish, Converter={StaticResource Show}}" />
+                </StackPanel>
+                <Ellipse DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,10,0" StrokeThickness="2">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Stroke" Value="{DynamicResource Edge}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tone}" Value="Active">
+                                    <Setter Property="Stroke" Value="{DynamicResource Good}" /><Setter Property="Fill" Value="{DynamicResource Good}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Tone}" Value="Error">
+                                    <Setter Property="Stroke" Value="{DynamicResource Bad}" /><Setter Property="Fill" Value="{DynamicResource Bad}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock x:Name="Status" Text="{Binding StatusText, NotifyOnTargetUpdated=True}" ToolTip="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42"
+                           AutomationProperties.LiveSetting="Polite" TargetUpdated="OnStatusUpdated" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/RPClient.App/RPClient.App.csproj" />
     <Project Path="src/RPClient.Core/RPClient.Core.csproj" />
     <Project Path="src/RPClient.Discord/RPClient.Discord.csproj" />
     <Project Path="src/RPClient.Windows/RPClient.Windows.csproj" />

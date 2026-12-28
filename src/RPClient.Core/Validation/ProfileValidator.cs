@@ -49,8 +49,8 @@ public static class ProfileValidator
 
         CheckText(nameof(profile.Details), "Detalles", profile.Details);
         CheckText(nameof(profile.State), "Estado", profile.State);
-        CheckLinkedText(nameof(profile.DetailsUrl), "detalles", profile.DetailsUrl, profile.Details);
-        CheckLinkedText(nameof(profile.StateUrl), "estado", profile.StateUrl, profile.State);
+        CheckLinkedText(nameof(profile.DetailsUrl), "de los detalles", profile.DetailsUrl, profile.Details);
+        CheckLinkedText(nameof(profile.StateUrl), "del estado", profile.StateUrl, profile.State);
 
         if (profile.StatusDisplay == StatusDisplay.Details && IsBlank(profile.Details))
             Warn(nameof(profile.StatusDisplay), "La lista de miembros usa los detalles, pero están vacíos.");
@@ -75,9 +75,11 @@ public static class ProfileValidator
         {
             var url = value.Trim();
             if (url.Length > max)
-                Error(field, $"El enlace de {label} admite como máximo {max} caracteres.");
+                Error(field, $"El enlace {label} admite como máximo {max} caracteres.");
             else if (!IsWebUrl(url))
-                Error(field, $"El enlace de {label} debe empezar por http:// o https://.");
+                Error(field, url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                    ? $"Completa el enlace {label}."
+                    : $"El enlace {label} debe empezar por http:// o https://.");
         }
 
         void CheckLinkedText(string field, string label, string url, string text)
@@ -85,7 +87,7 @@ public static class ProfileValidator
             if (IsBlank(url)) return;
             CheckUrl(field, label, url, MaxLinkUrl);
             if (IsBlank(text))
-                Warn(field, $"El enlace de {label} no se verá porque el texto está vacío.");
+                Warn(field, $"El enlace {label} no se verá porque el texto está vacío.");
         }
 
         void CheckImage(string field, string label, ProfileImage image)
@@ -93,7 +95,7 @@ public static class ProfileValidator
             var source = image.Source.Trim();
             CheckText($"{field}.Text", $"Texto de la imagen {label}", image.Text);
             if (!IsBlank(image.Url))
-                CheckUrl($"{field}.Url", $"la imagen {label}", image.Url, MaxLinkUrl);
+                CheckUrl($"{field}.Url", $"de la imagen {label}", image.Url, MaxLinkUrl);
 
             if (source.Length == 0)
             {
@@ -146,7 +148,7 @@ public static class ProfileValidator
                 var field = $"{nameof(PresenceProfile.Buttons)}[{i}]";
                 if (buttons[i].Label.Trim().Length is < 1 or > MaxButtonLabel)
                     Error($"{field}.Label", $"El texto del botón {i + 1} debe tener entre 1 y {MaxButtonLabel} caracteres.");
-                CheckUrl($"{field}.Url", $"botón {i + 1}", buttons[i].Url, MaxButtonUrl);
+                CheckUrl($"{field}.Url", $"del botón {i + 1}", buttons[i].Url, MaxButtonUrl);
             }
         }
     }

@@ -74,4 +74,13 @@ public sealed record PresenceProfile
     public IReadOnlyList<ProfileButton> Buttons { get; init; } = [];
 
     public PresenceProfile Duplicate(string name) => this with { Id = Guid.NewGuid(), Name = name };
+
+    /// <summary>Indica si ambos se verían igual en Discord; el nombre del perfil no cuenta.</summary>
+    public bool HasSamePresenceAs(PresenceProfile other)
+    {
+        // Las listas se comparan por referencia en los records, así que los botones van aparte.
+        IReadOnlyList<ProfileButton> none = [];
+        return Buttons.SequenceEqual(other.Buttons)
+            && this with { Id = other.Id, Name = other.Name, Buttons = none } == other with { Buttons = none };
+    }
 }
