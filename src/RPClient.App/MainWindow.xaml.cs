@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
@@ -133,5 +134,8 @@ public partial class MainWindow : Window
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void OnMaximize(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void OnOpenUpdate(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(UpdateChecker.DownloadUrl) { UseShellExecute = true });
+
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 }

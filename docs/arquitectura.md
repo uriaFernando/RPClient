@@ -46,6 +46,8 @@ Al cerrar la conexión, Discord retira la presencia.
 - **Un dato sin valor no deja huecos.** Si ninguno de los datos de un texto tiene valor, el texto no se envía; la tarjeta lo enseña atenuado.
 - **La carátula se busca fuera.** Windows entrega la imagen del reproductor, pero Discord necesita una dirección pública. `SongCatalog` busca la canción en Deezer, comprueba que coincidan título y artista y recuerda el resultado. Prefiere no mostrar carátula a mostrar una equivocada.
 - **El reproductor se deduce.** Windows dice qué programa suena, pero no en qué web. `PlayerDetector` busca la canción en los títulos de las ventanas y recuerda lo último que vio, porque solo se conoce el de la pestaña activa.
+- **Los vídeos se distinguen por indicios.** Los navegadores le dicen a Windows que todo es música, así que `PlayerDetector.MayBeVideo` mira la plataforma y si la página indica un álbum. En los demás programas basta con el tipo que declaran. Con «Solo si es una canción», `SongCatalog` busca lo dudoso en Deezer y descarta lo que no está o dura mucho más.
+- **Las versiones nuevas solo se avisan.** `UpdateChecker` consulta la última release una vez al día. Las compilaciones de desarrollo no lo hacen.
 - **Los enlaces exactos dependen de la plataforma.** Los de Spotify salen de ListenBrainz. YouTube exige una clave de desarrollador, así que se enlaza su buscador.
 - **Margen entre canciones.** La música cuenta como parada a los 4 segundos, para que la presencia no parpadee entre una y otra.
 - **Esperar a una regla.** Con «Nada» como alternativa, activar un perfil que tiene una regla no lo muestra: empieza a esperarla.

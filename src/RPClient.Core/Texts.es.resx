@@ -50,6 +50,8 @@
   <data name="CardHint" xml:space="preserve"><value>Pulsa cualquier parte para cambiarla.</value></data>
   <data name="ChangeEvery" xml:space="preserve"><value>Cambiar cada</value></data>
   <data name="ChangeEveryName" xml:space="preserve"><value>Cada cuánto se cambia</value></data>
+  <data name="CheckForUpdates" xml:space="preserve"><value>Avisar cuando haya una versión nueva</value></data>
+  <data name="CheckForUpdatesHint" xml:space="preserve"><value>Tienes la versión {0}. Se consulta en GitHub una vez al día.</value></data>
   <data name="ChooseProgram" xml:space="preserve"><value>Elegir programa</value></data>
   <data name="Close" xml:space="preserve"><value>Cerrar</value></data>
   <data name="CloseToTray" xml:space="preserve"><value>Seguir en la bandeja al cerrar la ventana</value></data>
@@ -152,6 +154,8 @@
   <data name="NewMusicProfileName" xml:space="preserve"><value>Música</value></data>
   <data name="NewProfile" xml:space="preserve"><value>Nuevo perfil</value></data>
   <data name="NewProfileName" xml:space="preserve"><value>Perfil nuevo</value></data>
+  <data name="NewVersion" xml:space="preserve"><value>Nueva versión</value></data>
+  <data name="NewVersionHint" xml:space="preserve"><value>RPClient {0} está disponible. Abre la página de descarga.</value></data>
   <data name="NoCover" xml:space="preserve"><value>Sin carátula</value></data>
   <data name="NoDataNow" xml:space="preserve"><value>Sin datos ahora</value></data>
   <data name="NoLogo" xml:space="preserve"><value>Sin logo</value></data>
@@ -306,6 +310,11 @@
   <data name="ValidTimeSong" xml:space="preserve"><value>Elige «Escuchando» en la actividad para que se vea como una barra de progreso.</value></data>
   <data name="ValidType" xml:space="preserve"><value>Discord no admite este tipo de actividad.</value></data>
   <data name="ValidUnknownData" xml:space="preserve"><value>{0} no es un dato conocido y se mostrará tal cual.</value></data>
+  <data name="Videos" xml:space="preserve"><value>YouTube y otras páginas o vídeos</value></data>
+  <data name="VideosAll" xml:space="preserve"><value>Mostrar siempre</value></data>
+  <data name="VideosHint" xml:space="preserve"><value>Las plataformas de música, como YouTube Music o Spotify, se muestran siempre. «Solo si es una canción» busca el título y el canal en Deezer.</value></data>
+  <data name="VideosNone" xml:space="preserve"><value>No mostrar</value></data>
+  <data name="VideosSongs" xml:space="preserve"><value>Solo si es una canción</value></data>
   <data name="Waiting" xml:space="preserve"><value>En espera</value></data>
   <data name="WaitingForDiscord" xml:space="preserve"><value>Esperando a Discord</value></data>
   <data name="WaitingForRule" xml:space="preserve"><value>En espera: no se muestra nada hasta que se cumpla una regla</value></data>

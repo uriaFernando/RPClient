@@ -363,11 +363,37 @@ public sealed partial class UiTests(UiThread ui) : IDisposable
         Assert.All(light.Keys.Cast<string>(), k => Assert.NotEqual(((SolidColorBrush)light[k]).Color, ((SolidColorBrush)dark[k]).Color));
     });
 
-    private MainViewModel Open(bool ready = true, string language = "es")
+    [Fact]
+    public void Con_la_ultima_version_no_hay_aviso() => ui.Run(() =>
+    {
+        var web = new FakeWeb();
+        Open(updates: new(new(web), "3.0.0"));
+        Assert.Contains(web.Asked, u => u.EndsWith("/releases/latest"));
+        Assert.False(All<Button>().Single(b => b.Name == "UpdateButton").IsVisible);
+    });
+
+    [Fact]
+    public void Una_version_nueva_se_avisa_arriba() => ui.Run(() =>
+    {
+        var model = Open(updates: new(new(new FakeWeb()), "2.1.8"));
+        var button = All<Button>().Single(b => b.Name == "UpdateButton");
+        UiThread.WaitFor(() => button.IsVisible);
+        Assert.Contains("Nueva versión", TextIn(button));
+        Assert.Contains("3.0.0", (string)button.ToolTip);
+        // También en las demás pantallas.
+        model.ShowSettings.Execute(null);
+        UiThread.Pump();
+        Assert.True(button.IsVisible);
+        model.CheckForUpdates = false;
+        UiThread.Pump();
+        Assert.False(button.IsVisible);
+    });
+
+    private MainViewModel Open(bool ready = true, string language = "es", UpdateChecker? updates = null)
     {
         var post = SynchronizationContext.Current!;
         var model = new MainViewModel(new(_folder), _service, _live, new(@"C:\RPClient.exe", rootKey: $@"Software\RPClient.Tests.{Guid.NewGuid():N}"),
-            action => post.Post(_ => action(), null), _ => Task.FromResult<string?>(null));
+            action => post.Post(_ => action(), null), _ => Task.FromResult<string?>(null), updates);
         model.Language = language;
         Field.ReadLive = () => _live.Read(default);
         if (ready) AddApplication(model);
@@ -448,6 +474,7 @@ public sealed partial class UiTests(UiThread ui) : IDisposable
     {
         public IReadOnlyCollection<string> Hidden { get; set; } = [];
         public MusicPlayer? WebPlayer { get; set; }
+        public VideoFilter Videos { get; set; }
         public LiveData Read(LiveNeeds needs) => new(DateTimeOffset.Now) { Song = new("Aire", "Grupo", "Disco"), SongUrl = "https://example.com/aire", App = "Bloc", Cpu = 5, Memory = 40 };
     }
 
@@ -464,6 +491,7 @@ public sealed partial class UiTests(UiThread ui) : IDisposable
             lock (Asked) Asked.Add(url);
             if (url.Contains("404")) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
             HttpContent content = new ByteArrayContent(url.Contains("rota") ? [1, 2, 3] : Pixel);
+            if (url.EndsWith("/releases/latest")) content = new StringContent("""{"tag_name":"v3.0.0"}""");
             if (url.EndsWith("/assets")) content = new StringContent("""[{"id":"1","name":"logo","type":1}]""");
             return Task.FromResult(new HttpResponseMessage { Content = content });
         }

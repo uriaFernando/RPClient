@@ -33,6 +33,12 @@ public sealed partial class SystemMonitor(TimeProvider? time = null) : ILiveSour
 
     public MusicPlayer? WebPlayer { get; set; }
 
+    public VideoFilter Videos
+    {
+        get;
+        set => (field, _song, _reading) = (value, null, Task.FromResult<Song?>(null));
+    }
+
     public LiveData Read(LiveNeeds needs)
     {
         if (needs.HasFlag(LiveNeeds.Programs) && IsDue(ref _programsAt, ProgramsInterval)) _programs = Programs.GetOpen();
@@ -66,9 +72,9 @@ public sealed partial class SystemMonitor(TimeProvider? time = null) : ILiveSour
         if (isRecent && _reading.IsCompletedSuccessfully && _reading.Result is { } song) (_song, _songSeenAt) = (song, _time.GetTimestamp());
         else if (!isRecent || _time.GetElapsedTime(_songSeenAt) > SongGap) _song = null;
         if (!IsDue(ref _songAt, SongInterval)) return;
-        var (previous, hidden, web) = (_song, Hidden, WebPlayer);
+        var (previous, hidden, web, videos) = (_song, Hidden, WebPlayer, Videos);
         _reading = Task.Run(() => MusicReader.Read(previous, id => hidden.Any(process => Matches(id, process)),
-            (id, title) => findPlayer ? _players.Detect(id, title, Programs.GetWindowTitles, web) : null));
+            (id, title) => findPlayer || videos != VideoFilter.All ? _players.Detect(id, title, Programs.GetWindowTitles, web) : null, videos));
     }
 
     private void ReadUsage()

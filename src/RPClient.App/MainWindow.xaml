@@ -56,6 +56,14 @@
                         Visibility="{Binding Screen, Converter={StaticResource Is}, ConverterParameter=Editor}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{x:Static t:Texts.Automatic}" Command="{Binding ShowAutomation}" WindowChrome.IsHitTestVisibleInChrome="True"
                         Visibility="{Binding Screen, Converter={StaticResource Is}, ConverterParameter=Editor}" />
+                <Button x:Name="UpdateButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Foreground="{DynamicResource Accent}" Click="OnOpenUpdate" WindowChrome.IsHitTestVisibleInChrome="True"
+                        ToolTip="{Binding NewVersionHint}" AutomationProperties.Name="{x:Static t:Texts.NewVersion}" AutomationProperties.HelpText="{Binding NewVersionHint}"
+                        Visibility="{Binding NewVersion, Converter={StaticResource Show}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" Margin="0,2,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static t:Texts.NewVersion}" />
+                    </StackPanel>
+                </Button>
             </DockPanel>
         </Border>
         <v:EditorView Grid.Row="1" Visibility="{Binding Screen, Converter={StaticResource Is}, ConverterParameter=Editor}" />

@@ -8,6 +8,19 @@ public sealed record Song(string Title, string Artist, string Album, DateTimeOff
 {
     /// <summary>Dónde suena; null si no se reconoce o no se ha pedido.</summary>
     public MusicPlayer? Player { get; init; }
+
+    /// <summary>Puede ser un vídeo cualquiera, y se ha pedido distinguirlo.</summary>
+    public bool IsUnsure { get; init; }
+}
+
+/// <summary>Qué hacer con lo que suena fuera de un reproductor de música, como YouTube u otras páginas.</summary>
+public enum VideoFilter
+{
+    /// <summary>Tratarlo como música.</summary>
+    All,
+    /// <summary>Solo si es una canción conocida.</summary>
+    Songs,
+    None,
 }
 
 /// <summary>Qué hay que consultar, para no leer del equipo nada que no se use.</summary>
@@ -53,6 +66,8 @@ public interface ILiveSource
 
     /// <summary>La plataforma que se supone cuando suena en un navegador y no se reconoce la página.</summary>
     MusicPlayer? WebPlayer { get; set; }
+
+    VideoFilter Videos { get; set; }
 
     LiveData Read(LiveNeeds needs);
 }

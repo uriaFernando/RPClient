@@ -12,8 +12,9 @@ public static class MusicReader
     /// <summary>Espera a que Windows responda, así que hay que llamarlo desde un hilo de fondo.</summary>
     /// <param name="isHidden">Indica si no hay que mostrar nada del programa con este identificador.</param>
     /// <param name="findPlayer">Averigua la plataforma a partir del identificador del programa y el título de la canción.</param>
-    public static Song? Read(Song? previous, Func<string, bool> isHidden, Func<string, string, MusicPlayer?> findPlayer)
+    public static Song? Read(Song? previous, Func<string, bool> isHidden, Func<string, string, MusicPlayer?> findPlayer, VideoFilter videos = VideoFilter.All)
     {
+        Song? unsure = null;
         IReadOnlyList<MediaSession> sessions = [];
         try
         {
@@ -26,7 +27,15 @@ public static class MusicReader
                 if (title.Length == 0) continue;
 
                 var (start, end) = session.GetTimes();
-                return Steady(new(title, artist, album, start, end) { Player = findPlayer(session.AppId, title) }, previous);
+                var player = findPlayer(session.AppId, title);
+                var song = new Song(title, artist, album, start, end)
+                {
+                    Player = player,
+                    IsUnsure = videos != VideoFilter.All && PlayerDetector.MayBeVideo(session.AppId, player, album, session.IsVideo),
+                };
+                if (!song.IsUnsure) return Steady(song, previous);
+                // Si a la vez suena algo que seguro que es música, tiene preferencia.
+                if (videos == VideoFilter.Songs) unsure ??= Steady(song, previous);
             }
         }
         catch (COMException)
@@ -37,7 +46,7 @@ public static class MusicReader
         {
             foreach (var session in sessions) session.Dispose();
         }
-        return null;
+        return unsure;
     }
 
     /// <summary>Conserva los tiempos anteriores si apenas cambian, para no enviar lo mismo a Discord una y otra vez.</summary>

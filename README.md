@@ -91,7 +91,7 @@ The Application ID is public. RPClient never asks for your password, a token or 
 > [!NOTE]
 > The executable isn't signed, so Windows may warn you the first time you open it. To continue, click **More info → Run anyway**.
 
-**To update**, exit RPClient from the tray and replace the file with the new one. Your profiles are kept. If you move it to another folder, turn on starting with Windows again in Settings.
+**To update**, click **New version** at the top of the window when it appears, download the file, exit RPClient from the tray and replace the file with the new one. Your profiles are kept. If you move it to another folder, turn on starting with Windows again in Settings.
 
 ## If something doesn't show up
 
@@ -103,6 +103,8 @@ The Application ID is public. RPClient never asks for your password, a token or 
 | An image from a URL stops showing | Links to Discord attachments expire. Use another host or upload it to the portal. |
 | The song doesn't appear | Check that it's in the Windows media controls (next to the volume) and that the player isn't in **Settings → Programs that are never shown**. |
 | The player isn't recognized | In a browser it's recognized by the tab title, so open the tab once while it plays. If you use a side panel, choose the site in **Settings → Music in the browser**. |
+| Videos appear as music | In **Settings → Music in the browser → YouTube and other sites or videos**, choose “Only if it's a song” or “Never show”. |
+| YouTube Music stops appearing with that filter | Its tab hasn't been recognized. Open it once while it plays, or choose it in **If it isn't recognized, assume it's**. |
 | The link opens a search | On Spotify it links to the exact song when it's found. On other sites it opens their search for the song. |
 | My profile stays after the music ends | In **Automatic**, choose “Nothing” in **If no rule applies, show**. |
 | The cover doesn't appear | Discord only accepts public images, so the cover is looked up on Deezer. If the song isn't there, as with many videos, the image you chose is used. |
@@ -119,6 +121,8 @@ The Application ID is public. RPClient never asks for your password, a token or 
 - The presence is sent to Discord through its local connection, inside your PC.
 - Online, RPClient only looks up your application's public name and images on Discord, and downloads the image URLs you add to show them on the card.
 - If you use the cover, it sends the song's title and artist to Deezer. If the song plays on Spotify and you use its link, it also sends them to ListenBrainz, with the album. Without those options it doesn't.
+- If you choose “Only if it's a song” for videos, it sends their title and channel to Deezer to find out. It's off by default.
+- Once a day it asks GitHub for the number of the latest version. It doesn't download anything, and you can turn it off in **Settings**.
 - To know which site is playing the music, it compares the song's title with the titles of the open windows. It doesn't store or send them.
 
 Whatever you put in your presence is visible to anyone who can see your Discord profile.

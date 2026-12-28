@@ -1,3 +1,4 @@
+using RPClient.Core;
 using RPClient.Core.Automation;
 using RPClient.Core.Live;
 using RPClient.Core.Profiles;
@@ -170,6 +171,7 @@ public sealed class LiveTests
         public Song? Song { get; set; }
         public IReadOnlyCollection<string> Hidden { get; set; } = [];
         public MusicPlayer? WebPlayer { get; set; }
+        public VideoFilter Videos { get; set; }
         public LiveData Read(LiveNeeds needs) => new(Now) { Song = Song };
     }
 
@@ -253,6 +255,98 @@ public sealed class LiveTests
         var rendered = ProfileRenderer.Render(profile, Data with { Cover = "https://covers.test/a" }, Now);
         Assert.Equal(("https://covers.test/a", "Disco", "mini"), (rendered.LargeImage.Source, rendered.LargeImage.Text, rendered.SmallImage.Source));
         Assert.DoesNotContain(ProfileValidator.Validate(profile with { LargeImage = profile.LargeImage with { Source = "" } }), i => i.Field.StartsWith("LargeImage"));
+    }
+
+    // --- Vídeos que no son música ---
+
+    [Theory]
+    [InlineData("Spotify.exe", "", false, "Spotify", false)]
+    [InlineData("Opera", "", false, "YouTube Music", false)]
+    [InlineData("Opera", "", false, "YouTube", true)]
+    [InlineData("Opera", "", false, null, true)]
+    [InlineData("Opera", "Disco", false, null, false)]
+    [InlineData("Chrome._crx_agimnkijcaahngcdmfeangaknmldooml", "", false, "YouTube", true)]
+    [InlineData("vlc.exe", "", false, null, false)]
+    [InlineData("vlc.exe", "", true, null, true)]
+    public void Lo_que_puede_no_ser_musica(string app, string album, bool isVideo, string? player, bool expected) =>
+        Assert.Equal(expected, PlayerDetector.MayBeVideo(app, player is null ? null : MusicPlayer.Find(player), album, isVideo));
+
+    [Theory]
+    [InlineData("Himno (Official Video)", "Grupo", 200, true)]
+    [InlineData("Himno", "Grupo", 0, true)]
+    [InlineData("Reacción a Himno de Grupo", "Otro canal", 1200, false)]
+    [InlineData("Cómo hacer una tortilla", "Cocina", 200, false)]
+    public void De_los_videos_solo_quedan_las_canciones(string title, string artist, int seconds, bool expected)
+    {
+        var video = new Song(title, artist, "", Now, seconds == 0 ? null : Now.AddSeconds(seconds)) { IsUnsure = true };
+        var catalog = new FakeCatalog(_ => Tracks(("Grupo", "Himno", "Disco", 180, "himno")));
+        var source = new SongCatalog(new FakeSource { Song = video }, new(catalog)) { Videos = VideoFilter.Songs };
+        Assert.Null(source.Read(LiveNeeds.Song).Song);
+        Assert.Equal(expected, SpinWait.SpinUntil(() => source.Read(LiveNeeds.Song).Song == video, expected ? 10_000 : 300));
+        Assert.NotEmpty(catalog.Queries);
+    }
+
+    [Theory]
+    [InlineData("Grupo", false)]
+    [InlineData("Grupo - Topic", true)]
+    [InlineData("GrupoVEVO", true)]
+    public void Lo_que_seguro_es_musica_no_se_consulta(string artist, bool isUnsure)
+    {
+        var catalog = new FakeCatalog(_ => null);
+        var song = new Song("Himno", artist, "") { IsUnsure = isUnsure };
+        Assert.Equal(song, new SongCatalog(new FakeSource { Song = song }, new(catalog)) { Videos = VideoFilter.Songs }.Read(LiveNeeds.Song).Song);
+        Assert.Empty(catalog.Queries);
+    }
+
+    [Fact]
+    public void Entre_canciones_se_conserva_la_anterior_mientras_se_busca()
+    {
+        using var answer = new ManualResetEventSlim();
+        var time = new ManualTime(Now);
+        var song = new Song("Himno", "Grupo", "");
+        var inner = new FakeSource { Song = song };
+        var source = new SongCatalog(inner, new(new FakeCatalog(_ => { answer.Wait(10_000); return Tracks(); })), time) { Videos = VideoFilter.Songs };
+        source.Read(LiveNeeds.Song);
+        inner.Song = new("Un vídeo", "Un canal", "") { IsUnsure = true };
+        Assert.Equal(song, source.Read(LiveNeeds.Song).Song);
+        time.Now += TimeSpan.FromSeconds(5);
+        Assert.Null(source.Read(LiveNeeds.Song).Song);
+        answer.Set();
+        Assert.False(SpinWait.SpinUntil(() => source.Read(LiveNeeds.Song).Song is not null, 300));
+    }
+
+    // --- Versiones nuevas ---
+
+    [Theory]
+    [InlineData("2.1.8+abc", "v2.1.9", "2.1.9")]
+    [InlineData("2.1.8", "v2.1.10", "2.1.10")]
+    [InlineData("2.1.10", "v2.1.9", null)]
+    [InlineData("2.1.8", "v2.1.8", null)]
+    [InlineData("2.1.8", "otra cosa", null)]
+    [InlineData("2.1.8", null, null)]
+    public async Task Avisa_solo_de_versiones_posteriores(string installed, string? latest, string? expected)
+    {
+        var updates = new UpdateChecker(new(new FakeCatalog(_ => latest is null ? null : $$"""{"tag_name":"{{latest}}"}""")), installed);
+        Assert.True(updates.IsDue);
+        Assert.Equal(expected, await updates.FindNewerAsync());
+        Assert.False(updates.IsDue);
+    }
+
+    [Fact]
+    public async Task Las_versiones_se_consultan_una_vez_al_dia_y_antes_si_falla()
+    {
+        var (time, answer) = (new ManualTime(Now), (string?)null);
+        var updates = new UpdateChecker(new(new FakeCatalog(_ => answer)), "2.1.8", time);
+        await updates.FindNewerAsync();
+        time.Now += TimeSpan.FromMinutes(11);
+        Assert.True(updates.IsDue);
+        answer = """{"tag_name":"v2.1.8"}""";
+        await updates.FindNewerAsync();
+        time.Now += TimeSpan.FromHours(23);
+        Assert.False(updates.IsDue);
+        time.Now += TimeSpan.FromHours(2);
+        Assert.True(updates.IsDue);
+        Assert.False(new UpdateChecker(new(), "2.1.0-dev+abc").IsDue);
     }
 
     // --- Reproductor y enlaces ---

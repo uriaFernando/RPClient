@@ -41,6 +41,7 @@ public sealed class MainViewModel : Observable
     private readonly StartupRegistration _startup;
     private readonly Action<Action> _post;
     private readonly Func<string, Task<string?>> _findName;
+    private readonly UpdateChecker? _updates;
     private readonly DispatcherTimer _saveTimer;
     private readonly List<PresenceProfile> _profiles;
     private AppSettings _settings;
@@ -57,11 +58,13 @@ public sealed class MainViewModel : Observable
     private string? _newApplicationError;
     private bool _unsaved;
     private bool _visible = true;
+    private string? _newVersion;
 
     /// <param name="source">De dónde salen los datos en vivo.</param>
     /// <param name="post">Ejecuta una acción en el hilo de la interfaz.</param>
     /// <param name="findName">Busca en Discord el nombre de una aplicación. Null si no lo encuentra.</param>
-    public MainViewModel(AppPaths paths, PresenceService service, ILiveSource source, StartupRegistration startup, Action<Action> post, Func<string, Task<string?>> findName)
+    public MainViewModel(AppPaths paths, PresenceService service, ILiveSource source, StartupRegistration startup, Action<Action> post, Func<string, Task<string?>> findName,
+        UpdateChecker? updates = null)
     {
         _profileStore = new(paths.Profiles);
         _settingsStore = new(paths.Settings);
@@ -70,6 +73,7 @@ public sealed class MainViewModel : Observable
         _startup = startup;
         _post = post;
         _findName = findName;
+        _updates = updates;
         _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
         _saveTimer.Tick += (_, _) => Flush();
 
@@ -78,6 +82,7 @@ public sealed class MainViewModel : Observable
         Core.Language.Apply(_settings.Language);
         _source.Hidden = [.. _settings.HiddenPrograms.Select(p => p.Process)];
         _source.WebPlayer = MusicPlayer.Find(_settings.WebPlayer);
+        _source.Videos = _settings.Videos;
         _data = _source.Read(LiveNeeds.None);
         var loaded = _profileStore.LoadAll();
         _profiles = [.. loaded.Profiles];
@@ -340,6 +345,7 @@ public sealed class MainViewModel : Observable
     {
         _visible = visible;
         if (visible || _live.CanChange) Refresh();
+        if (CheckForUpdates && _updates is { IsDue: true }) _ = FindUpdateAsync(_updates);
     }
 
     /// <summary>Lo último que se ha leído del equipo.</summary>
@@ -393,6 +399,50 @@ public sealed class MainViewModel : Observable
             UpdateSettings(s => s with { WebPlayer = value });
             Raise();
         }
+    }
+
+    public IReadOnlyList<Choice<VideoFilter>> VideoFilters =>
+        [new(VideoFilter.All, Texts.VideosAll), new(VideoFilter.Songs, Texts.VideosSongs), new(VideoFilter.None, Texts.VideosNone)];
+
+    public VideoFilter Videos
+    {
+        get => _settings.Videos;
+        set
+        {
+            _source.Videos = value;
+            UpdateSettings(s => s with { Videos = value });
+            Raise();
+        }
+    }
+
+    // --- Versiones nuevas ---
+
+    /// <summary>La versión más reciente, si hay que avisar de ella.</summary>
+    public string? NewVersion => CheckForUpdates ? _newVersion : null;
+    public string NewVersionHint => string.Format(Texts.NewVersionHint, NewVersion);
+    public string UpdatesHint => string.Format(Texts.CheckForUpdatesHint, _updates?.Installed);
+
+    public bool CheckForUpdates
+    {
+        get => _settings.CheckForUpdates;
+        set
+        {
+            SaveSettings(_settings with { CheckForUpdates = value });
+            Raise();
+            Raise(nameof(NewVersion));
+        }
+    }
+
+    private async Task FindUpdateAsync(UpdateChecker updates)
+    {
+        // Sin conexión no se sabe nada nuevo, así que se conserva el aviso que hubiera.
+        if (await updates.FindNewerAsync() is not { } version) return;
+        _post(() =>
+        {
+            _newVersion = version;
+            Raise(nameof(NewVersion));
+            Raise(nameof(NewVersionHint));
+        });
     }
 
     // Cada idioma se escribe en el suyo para que se encuentre aunque no se entienda el resto.

@@ -18,35 +18,61 @@ public sealed partial class SongCatalog : ILiveSource
     private sealed record SpotifyMatch(string[]? Spotify_track_ids);
 
     /// <param name="Url">Null si no se encontró.</param>
-    private sealed record Found(string? Url);
+    /// <param name="Seconds">Lo que duran las versiones de la canción que hay en el catálogo.</param>
+    private sealed record Found(string? Url, params int[] Seconds);
 
     // Discord admite enlaces de hasta 256 caracteres en los textos y las imágenes.
     private const int MaxUrl = 256;
+    private static readonly TimeSpan MaxSearch = TimeSpan.FromSeconds(4);
 
     private readonly ILiveSource _inner;
     private readonly HttpClient _http;
+    private readonly TimeProvider _time;
     private readonly Cache _covers, _spotify;
+    private Song? _shown;
+    private long _shownAt;
 
     public SongCatalog(ILiveSource inner, HttpClient http, TimeProvider? time = null)
     {
-        (_inner, _http) = (inner, http);
-        _covers = new(FindCoverAsync, time ?? TimeProvider.System);
-        _spotify = new(FindInSpotifyAsync, time ?? TimeProvider.System);
+        (_inner, _http, _time) = (inner, http, time ?? TimeProvider.System);
+        _covers = new(FindCoverAsync, _time);
+        _spotify = new(FindInSpotifyAsync, _time);
     }
 
     public IReadOnlyCollection<string> Hidden { get => _inner.Hidden; set => _inner.Hidden = value; }
     public MusicPlayer? WebPlayer { get => _inner.WebPlayer; set => _inner.WebPlayer = value; }
+    public VideoFilter Videos { get => _inner.Videos; set => (_inner.Videos, _shown) = (value, null); }
 
     public LiveData Read(LiveNeeds needs)
     {
         var data = _inner.Read(needs);
-        if (data.Song is not { } song) return data;
+        _shown = Confirm(data.Song);
+        if (_shown is not { } song) return data with { Song = null };
         return data with
         {
-            Cover = needs.HasFlag(LiveNeeds.Cover) && _covers.TryGet(song, out var cover) ? cover : null,
+            Song = song,
+            Cover = needs.HasFlag(LiveNeeds.Cover) && _covers.TryGet(song, out var cover) ? cover?.Url : null,
             SongUrl = needs.HasFlag(LiveNeeds.Link) ? GetUrl(song) : null,
         };
     }
+
+    /// <summary>Descarta los vídeos que no son una canción del catálogo.</summary>
+    private Song? Confirm(Song? song)
+    {
+        if (song is null) return null;
+        if (song.IsUnsure && !MusicChannel().IsMatch(song.Artist))
+        {
+            // Mientras se busca se conserva la anterior un instante, para que la presencia no parpadee entre canciones.
+            if (!_covers.TryGet(song, out var found)) return _shown is not null && _time.GetElapsedTime(_shownAt) < MaxSearch ? _shown : null;
+            if (found is null || !found.Seconds.Any(s => HasLength(song, s))) return null;
+        }
+        _shownAt = _time.GetTimestamp();
+        return song;
+    }
+
+    /// <summary>Un vídeo musical puede durar algo más o menos que la canción; una reacción o un análisis, mucho más.</summary>
+    private static bool HasLength(Song song, int seconds) =>
+        song.End - song.Start is not { } length || length.TotalSeconds >= seconds * 0.5 && length.TotalSeconds <= seconds * 1.5 + 30;
 
     private string? GetUrl(Song song)
     {
@@ -54,7 +80,7 @@ public sealed partial class SongCatalog : ILiveSource
         if (player == MusicPlayer.Spotify)
         {
             if (!_spotify.TryGet(song, out var exact)) return null;
-            if (exact is not null) return exact;
+            if (exact?.Url is not null) return exact.Url;
         }
         // Las demás no ofrecen el enlace exacto sin una cuenta de desarrollador; su buscador sí la encuentra.
         var artist = TopicSuffix().Replace(song.Artist, "");
@@ -79,11 +105,12 @@ public sealed partial class SongCatalog : ILiveSource
         foreach (var query in new[] { $"{artist} {title}", $"{first} {title}", title }.Distinct())
         {
             if (await SearchAsync(query.Trim()).ConfigureAwait(false) is not { } tracks) return null;
-            var match = tracks.Where(t => Matches(t, song))
+            var matches = tracks.Where(t => Matches(t, song)).ToList();
+            var match = matches
                 .OrderByDescending(t => Normalize(Simplify(t.Title!)) == Normalize(title))
                 .ThenByDescending(t => song.Album.Length > 0 && Normalize(t.Album!.Title) == Normalize(song.Album))
                 .ThenBy(t => song.End - song.Start is { } length && Math.Abs(t.Duration - length.TotalSeconds) > 5).FirstOrDefault();
-            if (match is not null) return new(match.Album!.Cover_big);
+            if (match is not null) return new(match.Album!.Cover_big, [.. matches.Select(t => t.Duration)]);
         }
         return new(null);
     }
@@ -136,6 +163,10 @@ public sealed partial class SongCatalog : ILiveSource
     [GeneratedRegex(@"\s+-\s+Topic$", RegexOptions.IgnoreCase)]
     private static partial Regex TopicSuffix();
 
+    /// <summary>Los canales de YouTube que solo publican música.</summary>
+    [GeneratedRegex(@"\s-\s+Topic$|VEVO$", RegexOptions.IgnoreCase)]
+    private static partial Regex MusicChannel();
+
     [GeneratedRegex(@"\s*(?:,|&|;|\bfeat\b\.?|\bft\b\.?|\s-\s)\s*", RegexOptions.IgnoreCase)]
     private static partial Regex ArtistSeparators();
 
@@ -147,15 +178,15 @@ public sealed partial class SongCatalog : ILiveSource
         private readonly Dictionary<(string, string, string), (long At, Task<Found?> Search)> _searches = [];
 
         /// <returns>False mientras se busca. Si la consulta falla, por ejemplo sin conexión, cuenta como no encontrada y se repite más tarde.</returns>
-        public bool TryGet(Song song, out string? url)
+        public bool TryGet(Song song, out Found? found)
         {
-            url = null;
+            found = null;
             var key = (song.Title, song.Artist, song.Album);
             if (_searches.TryGetValue(key, out var entry))
             {
                 if (!entry.Search.IsCompleted) return false;
-                url = entry.Search.Result?.Url;
-                if (entry.Search.Result is not null || time.GetElapsedTime(entry.At) < RetryDelay) return true;
+                found = entry.Search.Result;
+                if (found is not null || time.GetElapsedTime(entry.At) < RetryDelay) return true;
             }
             if (_searches.Count >= MaxRemembered) _searches.Clear();
             _searches[key] = (time.GetTimestamp(), Task.Run(() => find(song)));
