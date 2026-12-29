@@ -13,9 +13,14 @@ internal sealed unsafe partial class MediaSession : IDisposable
     private static readonly Guid ManagerStatics = new("2050c4ee-11a0-57de-aed7-c97c70338245");
     private static readonly Guid AsyncInfo = new("00000036-0000-0000-c000-000000000046");
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
+    // Por si Windows reinicia el servicio y la conexión deja de recibir cambios sin dar ningún error.
+    private static readonly TimeSpan ManagerLifetime = TimeSpan.FromMinutes(10);
     private const int Playing = 4;
     private const int Video = 2;
+    private static readonly Lock s_lock = new();
     private static nint s_mta;
+    private static ComObject s_manager;
+    private static long s_managerExpiresAt;
 
     private readonly ComObject _session;
 
@@ -55,22 +60,26 @@ internal sealed unsafe partial class MediaSession : IDisposable
     /// <exception cref="COMException">Windows no ha podido responder.</exception>
     public static IReadOnlyList<MediaSession> GetAll()
     {
-        if (s_mta == 0) Check(CoIncrementMTAUsage(out s_mta));
-        using var manager = GetManager();
-        var sessions = new List<MediaSession>();
-        try
+        lock (s_lock)
         {
-            Add(sessions, manager.GetObject(6));
-            using var list = manager.GetObject(7);
-            var count = list.GetValue<uint>(7);
-            for (var i = 0u; i < count; i++) Add(sessions, list.GetItem(i));
+            if (s_mta == 0) Check(CoIncrementMTAUsage(out s_mta));
+            var sessions = new List<MediaSession>();
+            try
+            {
+                var manager = GetManager();
+                Add(sessions, manager.GetObject(6));
+                using var list = manager.GetObject(7);
+                var count = list.GetValue<uint>(7);
+                for (var i = 0u; i < count; i++) Add(sessions, list.GetItem(i));
+            }
+            catch
+            {
+                sessions.ForEach(s => s.Dispose());
+                CloseManager();
+                throw;
+            }
+            return sessions;
         }
-        catch
-        {
-            sessions.ForEach(s => s.Dispose());
-            throw;
-        }
-        return sessions;
 
         static void Add(List<MediaSession> sessions, ComObject session)
         {
@@ -96,7 +105,26 @@ internal sealed unsafe partial class MediaSession : IDisposable
         return (start, start + TimeSpan.FromTicks(last - first));
     }
 
+    /// <summary>
+    /// Siempre la misma conexión: Windows sigue avisando de cada cambio a las sesiones de todas las que se han pedido, aunque ya
+    /// se hayan liberado. Con una por consulta, a las pocas horas cada cambio de canción ocupaba varios núcleos unos segundos.
+    /// </summary>
     private static ComObject GetManager()
+    {
+        if (!s_manager.IsNull && Environment.TickCount64 < s_managerExpiresAt) return s_manager;
+        CloseManager();
+        s_manager = OpenManager();
+        s_managerExpiresAt = Environment.TickCount64 + (long)ManagerLifetime.TotalMilliseconds;
+        return s_manager;
+    }
+
+    private static void CloseManager()
+    {
+        s_manager.Dispose();
+        s_manager = default;
+    }
+
+    private static ComObject OpenManager()
     {
         Check(WindowsCreateString(ManagerClass, ManagerClass.Length, out var name));
         nint factory;
