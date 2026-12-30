@@ -15,6 +15,9 @@ internal sealed unsafe partial class MediaSession : IDisposable
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
     private const int Playing = 4;
     private const int Video = 2;
+    // Windows sigue avisando de cada cambio a las sesiones de todas las conexiones que se han pedido, aunque ya se hayan liberado.
+    // Con una por consulta, a las pocas horas cada cambio de canción ocupaba varios núcleos unos segundos.
+    private static readonly SharedConnection<ComObject> s_manager = new(OpenManager, TimeSpan.FromMinutes(10));
     private static nint s_mta;
 
     private readonly ComObject _session;
@@ -53,10 +56,10 @@ internal sealed unsafe partial class MediaSession : IDisposable
 
     /// <summary>Las sesiones abiertas, con la principal delante.</summary>
     /// <exception cref="COMException">Windows no ha podido responder.</exception>
-    public static IReadOnlyList<MediaSession> GetAll()
+    public static IReadOnlyList<MediaSession> GetAll() => s_manager.Use(GetAll);
+
+    private static List<MediaSession> GetAll(ComObject manager)
     {
-        if (s_mta == 0) Check(CoIncrementMTAUsage(out s_mta));
-        using var manager = GetManager();
         var sessions = new List<MediaSession>();
         try
         {
@@ -96,8 +99,9 @@ internal sealed unsafe partial class MediaSession : IDisposable
         return (start, start + TimeSpan.FromTicks(last - first));
     }
 
-    private static ComObject GetManager()
+    private static ComObject OpenManager()
     {
+        if (s_mta == 0) Check(CoIncrementMTAUsage(out s_mta));
         Check(WindowsCreateString(ManagerClass, ManagerClass.Length, out var name));
         nint factory;
         try

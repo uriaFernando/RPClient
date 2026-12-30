@@ -47,4 +47,38 @@ public sealed class WindowsTests : IDisposable
         using var next = new SingleInstance(name);
         Assert.True(next.IsFirst);
     }
+
+    [Fact]
+    public void Connection_is_shared_until_it_fails_or_expires()
+    {
+        var time = new ManualTime(DateTimeOffset.UnixEpoch);
+        var opened = new List<FakeConnection>();
+        var shared = new SharedConnection<FakeConnection>(() =>
+        {
+            opened.Add(new());
+            return opened[^1];
+        }, TimeSpan.FromMinutes(10), time);
+
+        // Una por consulta es lo que acababa ocupando el procesador.
+        for (var i = 0; i < 100; i++) shared.Use(c => c);
+        Assert.Same(shared.Use(c => c), Assert.Single(opened));
+
+        Assert.Throws<InvalidOperationException>(() => shared.Use<int>(_ => throw new InvalidOperationException()));
+        Assert.True(opened[0].IsClosed);
+        Assert.Same(shared.Use(c => c), opened[1]);
+
+        time.Now += TimeSpan.FromMinutes(9);
+        Assert.Same(shared.Use(c => c), opened[1]);
+        time.Now += TimeSpan.FromMinutes(1);
+        Assert.Same(shared.Use(c => c), opened[2]);
+        Assert.True(opened[1].IsClosed);
+        Assert.False(opened[2].IsClosed);
+        Assert.Equal(3, opened.Count);
+    }
+
+    private sealed class FakeConnection : IDisposable
+    {
+        public bool IsClosed { get; private set; }
+        public void Dispose() => IsClosed = true;
+    }
 }
